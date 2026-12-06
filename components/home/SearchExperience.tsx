@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react'
 
+import { SEARCH_QUERY_MAX_LENGTH } from '@/data/search-limits'
 import type { SearchResponse, SearchResult } from '@/types/search'
 
 const emptyResponse: SearchResponse = {
@@ -240,7 +241,7 @@ export default function SearchExperience() {
           aria-label="안성원에 대해 검색하기"
           autoComplete="off"
           className="min-w-0 flex-1 border-0 bg-transparent text-xl text-[var(--text)] outline-none placeholder:text-[var(--muted)] max-md:text-base"
-          maxLength={100}
+          maxLength={SEARCH_QUERY_MAX_LENGTH}
           onChange={(event) => {
             const nextQuery = event.target.value
 

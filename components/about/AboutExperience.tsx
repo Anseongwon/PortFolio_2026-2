@@ -4,42 +4,7 @@ import Image from "next/image";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import styles from "@/app/about/about.module.css";
-
-const journeyItems = [
-  {
-    year: "2022",
-    title: "대학 입학",
-    summary: "중부대학교 정보보호학과",
-    details: ["정보보호 전공 시작", "SCP 동아리 활동", "C 언어와 Python 기초 학습"],
-    technologies: ["C", "Python", "Security"],
-  },
-  {
-    year: "2023",
-    title: "휴학 시작",
-    summary: "경험을 돌아보고 방향을 정리",
-    details: ["3년간의 휴학 시작", "기초 학습 내용 복습", "진로와 학습 방향 탐색"],
-    technologies: ["Review", "Planning"],
-  },
-  {
-    year: "2024–2025",
-    title: "기초 다지기",
-    summary: "복학과 새로운 학습을 준비",
-    details: ["웹과 보안 분야에 대한 관심 구체화", "개발 학습 계획 정리", "복학 이후의 목표 설정"],
-    technologies: ["Web", "Security"],
-  },
-  {
-    year: "2026",
-    title: "개발과 보안 학습",
-    summary: "기초부터 프로젝트까지",
-    details: [
-      "Linux, 네트워크, 운영체제 학습",
-      "HTML, CSS, JavaScript 기반 웹 개발",
-      "React, Next.js, MongoDB 프로젝트 구현",
-      "GitHub와 알고리즘 학습",
-    ],
-    technologies: ["Next.js", "React", "MongoDB", "Linux", "Network", "GitHub"],
-  },
-] as const;
+import { journeyItems, recentUpdates } from "@/data/about-history";
 
 const skills = [
   { name: "React", level: 62, icon: "react", color: "#21a9c7", soft: "#e5f8fb", ink: "#ffffff" },
@@ -94,13 +59,6 @@ function SkillIcon({ name }: { name: SkillIconName }) {
   const label = name === "javascript" ? "JS" : name === "next" ? "N" : "C";
   return <svg aria-hidden="true" viewBox="0 0 32 32"><rect x="4" y="4" width="24" height="24" rx="5" fill="none" stroke="currentColor" strokeWidth="1.8" /><text x="16" y="20" fill="currentColor" fontSize={name === "javascript" ? "10" : "14"} fontWeight="800" textAnchor="middle">{label}</text></svg>;
 }
-
-const updates = [
-  { date: "2026.10", text: "Next.js와 MongoDB를 활용한 포트폴리오 개선" },
-  { date: "2026.10", text: "방명록 메시지·답장·투표 데이터 영구 저장 구현" },
-  { date: "2026.10", text: "중고 거래 웹사이트 팀 프로젝트 진행" },
-  { date: "2026.06", text: "NeoCore AI 팀 프로젝트 완성" },
-] as const;
 
 const questions = [
   {
@@ -315,7 +273,7 @@ export default function AboutExperience({
         <div className={styles.sectionHeading}>
           <div>
             <h2>Skills</h2>
-            <p>배우고 사용해 본 기술을 현재 학습 수준에 맞춰 정리했습니다.</p>
+            <p>표시된 수치는 개념 이해, 예제 구현, 프로젝트 적용 경험을 바탕으로 한 자기평가입니다.</p>
           </div>
         </div>
         <div className={styles.skillGrid}>
@@ -401,9 +359,9 @@ export default function AboutExperience({
           </div>
         </div>
         <ol className={styles.updateList}>
-          {updates.map((update) => (
+          {recentUpdates.map((update) => (
             <li key={`${update.date}-${update.text}`}>
-              <time>{update.date}</time>
+              <time dateTime={update.date}>{update.date.replace("-", ".")}</time>
               <span>{update.text}</span>
             </li>
           ))}

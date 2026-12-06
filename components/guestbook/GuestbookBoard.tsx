@@ -152,6 +152,7 @@ export default function GuestbookBoard({
   const [adminKey, setAdminKey] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
   const skipInitialLoadRef = useRef(initialLoadSucceeded);
+  const isFiltered = sort === "favorite" || activeTag !== "all" || Boolean(search);
 
   const selectedMessage = useMemo(
     () => messages.find((message) => message._id === selectedId) ?? messages[0],
@@ -268,7 +269,10 @@ export default function GuestbookBoard({
       <div className="guestbook-shell">
         <aside className="guestbook-inbox">
           <div className="guestbook-inbox-toolbar">
-            <strong>모든 메시지 <span>{total}</span></strong>
+            <strong>
+              {isFiltered ? "필터 결과" : "모든 메시지"}{" "}
+              <span>{loading || error ? "—" : isFiltered ? messages.length : total}</span>
+            </strong>
             <label>
               <span className="sr-only">메시지 정렬</span>
               <select value={sort} onChange={(event) => setSort(event.target.value as GuestbookSort)}>
@@ -329,8 +333,8 @@ export default function GuestbookBoard({
               </div>
             ) : messages.length === 0 ? (
               <div className="guestbook-empty">
-                <strong>아직 메시지가 없습니다.</strong>
-                <span>첫 번째 메시지를 남겨보세요!</span>
+                <strong>{isFiltered ? "조건에 맞는 메시지가 없습니다." : "아직 메시지가 없습니다."}</strong>
+                <span>{isFiltered ? "검색어나 필터를 바꿔보세요." : "첫 번째 메시지를 남겨보세요!"}</span>
               </div>
             ) : (
               messages.map((message) => (

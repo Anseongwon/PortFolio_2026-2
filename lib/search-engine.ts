@@ -1,3 +1,4 @@
+import { SEARCH_QUERY_MAX_LENGTH } from "@/data/search-limits";
 import type { SearchDocument, SearchResponse, SearchResult } from "@/types/search";
 
 function normalize(value: string) {
@@ -77,7 +78,11 @@ export function searchDocuments(documents: SearchDocument[], rawQuery: string): 
   const seen = new Set<string>();
   const normalizedQuery = normalize(query);
   const suggestions = candidateLabels
-    .filter((label) => normalize(label).includes(normalizedQuery))
+    .filter(
+      (label) =>
+        label.trim().length <= SEARCH_QUERY_MAX_LENGTH &&
+        normalize(label).includes(normalizedQuery),
+    )
     .filter((label) => {
       const key = normalize(label);
       if (seen.has(key)) return false;

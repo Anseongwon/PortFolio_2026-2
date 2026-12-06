@@ -1,6 +1,6 @@
 import { aboutSections } from "@/data/about";
 import { issues } from "@/data/issues";
-import { projects } from "@/data/projects";
+import type { Project } from "@/types/project";
 import type { SearchDocument } from "@/types/search";
 
 const aboutDocuments: SearchDocument[] = aboutSections.map((section) => ({
@@ -15,56 +15,58 @@ const aboutDocuments: SearchDocument[] = aboutSections.map((section) => ({
   isPublic: true,
 }));
 
-const projectDocuments: SearchDocument[] = projects.flatMap((project) => [
-  {
-    id: `project-${project.slug}-overview`,
-    page: "projects",
-    pageLabel: "Projects",
-    title: project.title,
-    section: "프로젝트 소개",
-    content: `${project.summary} ${project.period}`,
-    keywords: [project.title, project.type === "team" ? "팀 프로젝트" : "개인 프로젝트"],
-    url: `/projects/${project.slug}#overview`,
-    isPublic: true,
-  },
-  {
-    id: `project-${project.slug}-tech-stack`,
-    page: "projects",
-    pageLabel: "Projects",
-    title: project.title,
-    section: "사용 기술",
-    content: project.techStack.join(", "),
-    keywords: [...project.techStack, "기술"],
-    url: `/projects/${project.slug}#tech-stack`,
-    isPublic: true,
-  },
-  {
-    id: `project-${project.slug}-role`,
-    page: "projects",
-    pageLabel: "Projects",
-    title: project.title,
-    section: "담당 역할",
-    content: project.role,
-    keywords: ["역할", "담당"],
-    url: `/projects/${project.slug}#role`,
-    isPublic: true,
-  },
-  ...(project.features.length > 0
-    ? [
-        {
-          id: `project-${project.slug}-features`,
-          page: "projects" as const,
-          pageLabel: "Projects",
-          title: project.title,
-          section: "주요 기능",
-          content: project.features.join(" "),
-          keywords: ["기능", ...project.features],
-          url: `/projects/${project.slug}#features`,
-          isPublic: true,
-        },
-      ]
-    : []),
-]);
+export function createProjectSearchDocuments(projects: Project[]): SearchDocument[] {
+  return projects.flatMap<SearchDocument>((project) => [
+    {
+      id: `project-${project.slug}-overview`,
+      page: "projects",
+      pageLabel: "Projects",
+      title: project.title,
+      section: "프로젝트 소개",
+      content: `${project.summary} ${project.period}`,
+      keywords: [project.title, project.type === "team" ? "팀 프로젝트" : "개인 프로젝트"],
+      url: `/projects/${project.slug}#overview`,
+      isPublic: true,
+    },
+    {
+      id: `project-${project.slug}-tech-stack`,
+      page: "projects",
+      pageLabel: "Projects",
+      title: project.title,
+      section: "사용 기술",
+      content: project.techStack.join(", "),
+      keywords: [...project.techStack, "기술"],
+      url: `/projects/${project.slug}#tech-stack`,
+      isPublic: true,
+    },
+    {
+      id: `project-${project.slug}-role`,
+      page: "projects",
+      pageLabel: "Projects",
+      title: project.title,
+      section: "담당 역할",
+      content: project.role,
+      keywords: ["역할", "담당"],
+      url: `/projects/${project.slug}#contribution`,
+      isPublic: true,
+    },
+    ...(project.features.length > 0
+      ? [
+          {
+            id: `project-${project.slug}-features`,
+            page: "projects" as const,
+            pageLabel: "Projects",
+            title: project.title,
+            section: "주요 기능",
+            content: project.features.join(" "),
+            keywords: ["기능", ...project.features],
+            url: `/projects/${project.slug}#features`,
+            isPublic: true,
+          },
+        ]
+      : []),
+  ]);
+}
 
 const issueDocuments: SearchDocument[] = issues.map((issue) => ({
   id: `issue-${issue.slug}`,
@@ -94,7 +96,6 @@ const contactDocuments: SearchDocument[] = [
 
 export const localSearchDocuments: SearchDocument[] = [
   ...aboutDocuments,
-  ...projectDocuments,
   ...issueDocuments,
   ...contactDocuments,
 ];

@@ -1,12 +1,13 @@
+import { SEARCH_QUERY_MAX_LENGTH } from "@/data/search-limits";
 import { getSearchDocuments } from "@/lib/search-data";
 import { searchDocuments } from "@/lib/search-engine";
 
 export async function GET(request: Request) {
   const query = new URL(request.url).searchParams.get("q")?.trim() ?? "";
 
-  if (query.length > 100) {
+  if (query.length > SEARCH_QUERY_MAX_LENGTH) {
     return Response.json(
-      { message: "검색어는 100자 이하로 입력해주세요." },
+      { message: `검색어는 ${SEARCH_QUERY_MAX_LENGTH}자 이하로 입력해주세요.` },
       { status: 400 },
     );
   }

@@ -7,8 +7,8 @@ import SearchExperience from "@/components/home/SearchExperience";
 import { contactLinks } from "@/data/profile";
 
 const quickLinks = [
-  { label: "어떤 공부를 하고 있나요?", href: "/about#education" },
-  { label: "관심있는 분야가 있나요?", href: "/about#interests" },
+  { label: "어떤 공부를 하고 있나요?", href: "/about#timeline" },
+  { label: "관심있는 분야가 있나요?", href: "/about#introduction" },
   { label: "어떤 프로젝트를 해봤나요?", href: "/projects" },
   { label: "사용할 수 있는 기술이 뭐가 있나요?", href: "/about#skills" },
   { label: "방명록 쓰고 싶어요!", href: "/guestbook" },
@@ -25,7 +25,7 @@ export default function HomePage() {
     <main className="home-page flex min-h-[calc(100vh-146px)] items-center justify-center py-16 text-center max-md:min-h-[calc(100vh-122px)] max-md:py-12">
       <section className="relative z-1 w-full max-w-[960px]">
         <h1 className="home-title m-0 text-[68px] leading-none font-bold tracking-[-0.025em] text-[var(--text)] max-md:text-[46px]">
-          Hi, im Seongwon
+          Hi, I&apos;m Seongwon
         </h1>
 
         <nav aria-label="연락처" className="contact-dock" id="contact">

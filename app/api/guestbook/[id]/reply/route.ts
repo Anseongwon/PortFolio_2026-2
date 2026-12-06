@@ -43,9 +43,9 @@ export async function POST(
           { status: 404 },
         );
   } catch (error) {
-  if (isDatabaseUnavailableError(error)) {
+    if (isDatabaseUnavailableError(error)) {
       return Response.json(
-      { message: "데이터베이스에 연결할 수 없습니다. 잠시 후 다시 시도해주세요." },
+        { message: "데이터베이스에 연결할 수 없습니다. 잠시 후 다시 시도해주세요." },
         { status: 503 },
       );
     }
