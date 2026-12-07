@@ -1,57 +1,39 @@
 import Link from "next/link";
+import { useId } from "react";
 
-import { projectStatusLabel, projectTypeLabel } from "@/lib/project-labels";
-import type { Project } from "@/types/project";
+import styles from "@/app/projects/projects.module.css";
+import { projectTypeLabel } from "@/lib/project-labels";
+import type { ProjectCardData } from "./ProjectsPanel";
+import ProjectImage from "./ProjectImage";
 
-type ProjectCardProps = {
-  project: Project;
-};
-
-export default function ProjectCard({ project }: ProjectCardProps) {
-  return (
-    <article className="project-card">
-      <p className="project-status">{projectStatusLabel[project.status]}</p>
-
-      <h2>{project.title}</h2>
-      <p>{project.summary}</p>
-
-      <dl>
-        <div>
-          <dt>구분</dt>
-          <dd>{projectTypeLabel[project.type]}</dd>
+export default function ProjectCard({ project, filter = "", preview = false }: { project: ProjectCardData; filter?: string; preview?: boolean }) {
+  const titleId = useId();
+  const tags = project.techStack.slice(0, 5);
+  const extra = project.techStack.length - tags.length;
+  const href = {
+    pathname: `/projects/${encodeURIComponent(project.slug)}`,
+    ...(filter ? { query: { type: filter } } : {}),
+  };
+  const content = (
+    <>
+      <ProjectImage alt="" className={styles.cardImage} sizes="(max-width: 700px) 94vw, (max-width: 1150px) 47vw, 540px" src={project.thumbnail} />
+      <div className={styles.cardCopy}>
+        <div className={styles.cardTop}>
+          {project.type ? <span className={`${styles.badge} glass-control radius-pill`}>{projectTypeLabel[project.type]}</span> : <span />}
+          <span aria-hidden="true" className={styles.cardArrow}>↗</span>
         </div>
-        <div>
-          <dt>기간</dt>
-          <dd>{project.period}</dd>
-        </div>
-        <div>
-          <dt>담당 역할</dt>
-          <dd>{project.role}</dd>
-        </div>
-      </dl>
-
-      <section aria-label={`${project.title} 사용 기술`}>
-        <h3>사용 기술</h3>
-        <ul>
-          {project.techStack.map((technology) => (
-            <li key={technology}>{technology}</li>
-          ))}
-        </ul>
-      </section>
-
-      <div className="project-links">
-        <Link href={`/projects/${project.slug}`}>상세 보기</Link>
-        {project.githubUrl && (
-          <a href={project.githubUrl} rel="noreferrer" target="_blank">
-            GitHub
-          </a>
-        )}
-        {project.demoUrl && (
-          <a href={project.demoUrl} rel="noreferrer" target="_blank">
-            배포 사이트
-          </a>
+        <h2 id={titleId}>{project.title || "프로젝트 이름"}</h2>
+        {project.summary && <p>{project.summary}</p>}
+        {tags.length > 0 && (
+          <ul className={styles.tags} aria-label="사용 기술">
+            {tags.map((tag, index) => <li className="glass-control radius-pill" key={`${tag}-${index}`}>{tag}</li>)}
+            {extra > 0 && <li className="glass-control radius-pill"><span aria-hidden="true">+{extra}</span><span className="sr-only">그 외 기술 {extra}개</span></li>}
+          </ul>
         )}
       </div>
-    </article>
+    </>
   );
+  return preview
+    ? <article aria-labelledby={titleId} className={`${styles.card} glass-edge glass-medium radius-card`}>{content}</article>
+    : <Link aria-labelledby={titleId} className={`${styles.card} glass-edge glass-medium radius-card`} href={href}>{content}</Link>;
 }

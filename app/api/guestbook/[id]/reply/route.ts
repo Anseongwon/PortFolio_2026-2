@@ -1,7 +1,7 @@
 import { isValidObjectId } from "mongoose";
 
 import { GUESTBOOK_LIMITS } from "@/data/guestbook";
-import { adminErrorResponse, isGuestbookAdmin } from "@/lib/guestbook-admin";
+import { requireAdminMutation } from "@/lib/admin-auth";
 import { addGuestbookReply } from "@/lib/guestbook";
 import { cleanText } from "@/lib/guestbook-helpers";
 import { isDatabaseUnavailableError } from "@/lib/mongodb";
@@ -14,7 +14,8 @@ export async function POST(
   request: Request,
   context: GuestbookReplyRouteContext,
 ) {
-  if (!isGuestbookAdmin(request)) return adminErrorResponse();
+  const denial = await requireAdminMutation(request);
+  if (denial) return denial;
 
   const { id } = await context.params;
   if (!isValidObjectId(id)) {

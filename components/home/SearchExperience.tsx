@@ -33,7 +33,7 @@ function Highlight({ query, text }: { query: string; text: string }) {
     part.toLocaleLowerCase('ko-KR') ===
     trimmedQuery.toLocaleLowerCase('ko-KR') ? (
       <mark
-        className="rounded-sm bg-[color-mix(in_srgb,var(--accent)_18%,transparent)] px-0.5 text-inherit"
+        className="radius-control bg-[color-mix(in_srgb,var(--accent)_18%,transparent)] px-0.5 text-inherit"
         key={`${part}-${index}`}
       >
         {part}
@@ -206,7 +206,7 @@ export default function SearchExperience() {
       ref={rootRef}
     >
       <form
-        className="glass-surface flex min-h-[70px] w-full items-center gap-4 px-3 py-1.5 pl-8 text-left focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-[color-mix(in_srgb,var(--accent)_38%,transparent)] max-md:min-h-[58px] max-md:gap-2.5 max-md:py-1 max-md:pl-5"
+        className="home-search-form glass-surface glass-strong radius-pill flex min-h-[70px] w-full items-center gap-4 px-3 py-1.5 pl-8 text-left focus-within:outline-3 focus-within:outline-offset-3 focus-within:outline-[color-mix(in_srgb,var(--accent)_38%,transparent)] max-md:min-h-[58px] max-md:gap-2.5 max-md:py-1 max-md:pl-5"
         onSubmit={handleSubmit}
         role="search"
       >
@@ -235,7 +235,7 @@ export default function SearchExperience() {
           aria-activedescendant={
             selectedIndex >= 0 ? `search-option-${selectedIndex}` : undefined
           }
-          aria-autocomplete="list"
+          aria-autocomplete="list" data-glass="off"
           aria-controls="search-suggestions"
           aria-expanded={isPanelOpen}
           aria-label="안성원에 대해 검색하기"
@@ -267,7 +267,7 @@ export default function SearchExperience() {
         {query && (
           <button
             aria-label="검색어 지우기"
-            className="grid size-10 flex-none cursor-pointer place-items-center rounded-full text-[var(--muted)] transition hover:bg-[var(--nav-hover)] hover:text-[var(--text)]"
+            className="grid size-10 flex-none cursor-pointer place-items-center radius-circle text-[var(--muted)] transition hover:bg-[var(--nav-hover)] hover:text-[var(--text)]"
             onClick={clearSearch}
             type="button"
           >
@@ -289,7 +289,7 @@ export default function SearchExperience() {
 
         <button
           aria-label="검색 실행"
-          className="grid size-[46px] flex-none cursor-pointer place-items-center rounded-full border border-white/40 bg-[var(--accent)] text-white shadow-[0_5px_14px_rgb(31_89_239/22%)] transition duration-150 hover:-translate-y-px hover:brightness-105 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] max-md:size-10"
+          className="grid size-[46px] flex-none cursor-pointer place-items-center radius-circle border border-white/40 bg-[var(--accent)] text-white shadow-[0_5px_14px_rgb(31_89_239/22%)] transition duration-150 hover:-translate-y-px hover:brightness-105 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] max-md:size-10"
           type="submit"
         >
           <svg
@@ -314,7 +314,7 @@ export default function SearchExperience() {
       </p>
 
       {isPanelOpen && query.trim() && (
-        <div className="search-results-panel absolute z-40 mt-4 grid w-full grid-cols-2 gap-0 overflow-hidden rounded-3xl border border-[var(--border)] text-left shadow-[0_18px_45px_rgb(0_0_0/14%)] max-md:grid-cols-1">
+        <div className="search-results-panel glass-edge glass-medium radius-panel absolute z-40 mt-4 grid w-full grid-cols-2 gap-0 text-left max-md:grid-cols-1">
           <section className="border-r border-[var(--border)] p-5 max-md:border-r-0 max-md:border-b">
             <h2 className="mb-3 text-sm font-semibold text-[var(--muted)]">
               자동완성
@@ -328,7 +328,7 @@ export default function SearchExperience() {
                 <li key={suggestion.id}>
                   <button
                     aria-selected={selectedIndex === index}
-                    className={`w-full cursor-pointer rounded-xl px-3 py-2.5 text-left text-sm transition ${
+                    className={`w-full cursor-pointer radius-control px-3 py-2.5 text-left text-sm transition ${
                       selectedIndex === index
                         ? 'bg-[var(--nav-active)] text-[var(--text)]'
                         : 'hover:bg-[var(--surface-soft)]'
@@ -357,7 +357,7 @@ export default function SearchExperience() {
             <div className="space-y-2">
               {previewResults.map((result) => (
                 <Link
-                  className="block rounded-xl px-3 py-2.5 transition hover:bg-[var(--surface-soft)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+                  className="glass-control block radius-control px-3 py-2.5 transition hover:bg-[var(--surface-soft)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                   href={resultHref(result, query)}
                   key={result.id}
                 >
@@ -406,7 +406,7 @@ export default function SearchExperience() {
       {showAll && submittedQuery && (
         <section
           aria-live="polite"
-          className="search-results-panel mt-10 rounded-3xl border border-[var(--border)] p-5 text-left shadow-[0_18px_45px_rgb(0_0_0/10%)]"
+          className="search-results-panel glass-edge glass-medium radius-panel mt-10 p-5 text-left"
         >
           <div className="mb-4 flex items-center justify-between gap-4">
             <h2 className="text-xl font-bold text-[var(--text)]">
@@ -418,17 +418,17 @@ export default function SearchExperience() {
           </div>
 
           {isLoading && (
-            <p className="rounded-2xl border border-[var(--border)] p-5">
+            <p className="radius-card border border-[var(--border)] p-5">
               검색 중...
             </p>
           )}
           {error && (
-            <p className="rounded-2xl border border-red-300 bg-red-50 p-5 text-red-700">
+            <p className="radius-card border border-red-300 bg-red-50 p-5 text-red-700">
               {error} 검색어를 확인한 뒤 다시 시도해주세요.
             </p>
           )}
           {!isLoading && !error && response.results.length === 0 && (
-            <p className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-[var(--muted)]">
+            <p className="radius-card border border-[var(--border)] bg-[var(--surface)] p-5 text-[var(--muted)]">
               일치하는 내용이 없습니다. 다른 검색어를 입력해주세요.
             </p>
           )}
@@ -436,7 +436,7 @@ export default function SearchExperience() {
           <div className="space-y-3">
             {response.results.map((result) => (
               <Link
-                className="block rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 transition hover:-translate-y-0.5 hover:border-[var(--accent)]"
+                className="glass-frame glass-medium block radius-card border border-[var(--border)] bg-[var(--surface)] p-5 transition hover:-translate-y-0.5 hover:border-[var(--accent)]"
                 href={resultHref(result, submittedQuery)}
                 key={result.id}
               >

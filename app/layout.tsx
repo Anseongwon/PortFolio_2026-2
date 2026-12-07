@@ -2,9 +2,14 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 
+import MetaballBackground from "@/components/home/MetaballBackground";
+import HomeIntro from "@/components/home/HomeIntro";
+import { homeIntroBootstrap } from "@/components/home/home-intro-state";
 import Footer from "@/components/layout/Footer";
 import Header from "@/components/layout/Header";
+import AdminStatus from "@/components/layout/AdminStatus";
 import "./globals.css";
+import "./design-surfaces.css";
 
 const pretendard = localFont({
   display: "swap",
@@ -43,11 +48,15 @@ export default function RootLayout({ children }: RootLayoutProps) {
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: themeScript + homeIntroBootstrap }} />
       </head>
       <body>
-        <Header />
-        <div className="site-content">{children}</div>
+        <HomeIntro />
+        <MetaballBackground />
+        <AdminStatus>
+          <Header />
+          <div className="site-content">{children}</div>
+        </AdminStatus>
         <Footer />
       </body>
     </html>

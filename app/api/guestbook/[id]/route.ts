@@ -1,6 +1,6 @@
 import { isValidObjectId } from "mongoose";
 
-import { adminErrorResponse, isGuestbookAdmin } from "@/lib/guestbook-admin";
+import { requireAdminMutation } from "@/lib/admin-auth";
 import {
   deleteGuestbookMessage,
   getGuestbookMessage,
@@ -44,7 +44,8 @@ export async function GET(_request: Request, context: GuestbookRouteContext) {
 }
 
 export async function PATCH(request: Request, context: GuestbookRouteContext) {
-  if (!isGuestbookAdmin(request)) return adminErrorResponse();
+  const denial = await requireAdminMutation(request);
+  if (denial) return denial;
 
   const { id } = await context.params;
   if (!isValidObjectId(id)) return invalidIdResponse();
@@ -70,7 +71,8 @@ export async function PATCH(request: Request, context: GuestbookRouteContext) {
 }
 
 export async function DELETE(request: Request, context: GuestbookRouteContext) {
-  if (!isGuestbookAdmin(request)) return adminErrorResponse();
+  const denial = await requireAdminMutation(request);
+  if (denial) return denial;
 
   const { id } = await context.params;
   if (!isValidObjectId(id)) return invalidIdResponse();

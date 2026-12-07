@@ -16,14 +16,22 @@
   gap: 18px;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .content [data-about-reveal="pending"]:not(:focus-within, :target) {
+    opacity: 0;
+    translate: 0 16px;
+  }
+
+  .content [data-about-reveal="visible"]:not(:focus-within, :target) {
+    transition: opacity 420ms cubic-bezier(.2, .7, .3, 1), translate 420ms cubic-bezier(.2, .7, .3, 1);
+  }
+}
+
 .profileCard,
 .sectionCard {
-  border: 1.5px solid color-mix(in srgb, var(--border) 88%, transparent);
-  border-radius: 24px;
+  border-radius: var(--radius-panel);
   background: color-mix(in srgb, var(--surface) 94%, transparent);
-  box-shadow:
-    0 16px 48px rgb(var(--shadow-color) / 6%),
-    inset 1px 1px 0 var(--nav-rim-bright);
+  position: relative;
 }
 
 .profileCard {
@@ -48,11 +56,10 @@
   margin: 0;
   overflow: hidden;
   border: 1.5px solid color-mix(in srgb, var(--border) 88%, transparent);
-  border-radius: 50%;
+  border-radius: var(--radius-circle);
+  corner-shape: round;
   background: #ffffff;
-  box-shadow:
-    0 12px 30px rgb(var(--shadow-color) / 10%),
-    inset 1px 1px 0 var(--nav-rim-bright);
+  position: relative;
 }
 
 .profilePortrait img {
@@ -97,7 +104,7 @@
   display: grid;
   gap: 0;
   border: 1px solid var(--border);
-  border-radius: 18px;
+  border-radius: var(--radius-control);
   overflow: hidden;
 }
 
@@ -162,7 +169,8 @@
   display: grid;
   place-items: center;
   border: 1px solid var(--border);
-  border-radius: 50%;
+  border-radius: var(--radius-circle);
+  corner-shape: round;
   color: var(--text);
   background: var(--surface);
   cursor: pointer;
@@ -210,9 +218,10 @@
 
 .timelineYear {
   padding: 5px 13px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
+  corner-shape: round;
   color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  background: color-mix(in srgb, var(--accent-fill) 9%, var(--surface));
   font-family: var(--font-pretendard), sans-serif;
   font-size: 0.78rem;
   font-weight: 700;
@@ -233,7 +242,8 @@
   width: 9px;
   height: 9px;
   border: 2px solid var(--accent);
-  border-radius: 50%;
+  border-radius: var(--radius-circle);
+  corner-shape: round;
   content: "";
   background: var(--surface);
   transform: translateX(-50%);
@@ -269,7 +279,7 @@
   align-items: center;
   gap: 28px;
   border: 1px solid var(--border);
-  border-radius: 18px;
+  border-radius: var(--radius-control);
   background: var(--surface-soft);
 }
 
@@ -305,7 +315,8 @@
 
 .tagList span {
   padding: 7px 11px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
+  corner-shape: round;
   color: var(--text);
   background: var(--surface);
   font-size: 0.74rem;
@@ -326,7 +337,7 @@
   align-items: center;
   gap: 11px;
   border: 1px solid var(--border);
-  border-radius: 15px;
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--skill-soft) 34%, var(--surface));
 }
 
@@ -335,7 +346,7 @@
   height: 42px;
   display: grid;
   place-items: center;
-  border-radius: 11px;
+  border-radius: var(--radius-icon);
   color: var(--skill-ink);
   background: var(--skill-color);
 }
@@ -368,30 +379,85 @@
   white-space: nowrap;
 }
 
-.skillMeta span {
+.skillPercentage {
   flex: none;
   color: var(--muted);
   font-size: 0.7rem;
 }
 
+.skillPercentageCounter {
+  display: none;
+}
+
+@property --about-skill-progress {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skillItem[data-skill-fill="pending"] {
+    --about-skill-progress: 0;
+  }
+
+  .skillItem[data-skill-fill="visible"] {
+    animation: skill-progress 820ms cubic-bezier(.2, .65, .3, 1) both;
+  }
+
+  .skillItem[data-skill-fill] .skillPercentage {
+    display: grid;
+    justify-items: end;
+  }
+
+  .skillItem[data-skill-fill] :is(.skillPercentageValue, .skillPercentageCounter) {
+    grid-area: 1 / 1;
+  }
+
+  .skillItem[data-skill-fill] .skillPercentageValue {
+    opacity: 0;
+  }
+
+  .skillItem[data-skill-fill] .skillPercentageCounter {
+    display: inline;
+    counter-reset: about-skill-value var(--about-skill-progress);
+  }
+
+  .skillItem[data-skill-fill] .skillPercentageCounter::before {
+    content: counter(about-skill-value) "%";
+  }
+
+  .skillItem[data-skill-fill] .skillTrack span {
+    width: calc(var(--about-skill-progress) * 1%);
+  }
+}
+
+@keyframes skill-progress {
+  from { --about-skill-progress: 0; }
+  to { --about-skill-progress: var(--skill-level); }
+}
+
 .skillTrack {
   height: 7px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
+  corner-shape: round;
   background: color-mix(in srgb, var(--skill-color) 13%, var(--surface));
 }
 
 .skillTrack span {
+  width: calc(var(--skill-level) * 1%);
   height: 100%;
   display: block;
   border-radius: inherit;
+  corner-shape: inherit;
   background: var(--skill-color);
 }
 
 .participantCount {
   flex: none;
   padding: 6px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
+  corner-shape: round;
   color: var(--muted);
   background: var(--surface-soft);
   font-size: 0.72rem;
@@ -418,7 +484,8 @@
 .voteOptions button {
   min-height: 40px;
   border: 1px solid var(--border);
-  border-radius: 11px;
+  border-radius: var(--radius-pill);
+  corner-shape: round;
   color: var(--muted);
   background: var(--surface);
   cursor: pointer;
@@ -431,7 +498,7 @@
 .voteOptions button[aria-pressed="true"] {
   border-color: var(--accent);
   color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  background: color-mix(in srgb, var(--accent-fill) 8%, var(--surface));
   outline: none;
 }
 
@@ -444,7 +511,8 @@
   min-height: 44px;
   margin-top: 10px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-pill);
+  corner-shape: round;
   color: #ffffff;
   background: #3978e8;
   cursor: pointer;
@@ -480,7 +548,8 @@
 .resultRow > div {
   height: 9px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
+  corner-shape: round;
   background: var(--surface-soft);
 }
 
@@ -488,6 +557,7 @@
   height: 100%;
   display: block;
   border-radius: inherit;
+  corner-shape: inherit;
   background: #82acef;
   transition: width 520ms ease;
 }
@@ -521,7 +591,8 @@
   left: -4px;
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: var(--radius-circle);
+  corner-shape: round;
   content: "";
   background: var(--accent);
 }
@@ -531,54 +602,6 @@
   font-family: var(--font-pretendard), sans-serif;
   font-size: 0.78rem;
   font-weight: 700;
-}
-
-.questionGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
-}
-
-.questionGrid details {
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface);
-}
-
-.questionGrid summary {
-  min-height: 46px;
-  padding: 11px 14px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--text);
-  cursor: pointer;
-  font-size: 0.8rem;
-  font-weight: 680;
-  list-style: none;
-}
-
-.questionGrid summary::-webkit-details-marker {
-  display: none;
-}
-
-.questionGrid summary span {
-  color: var(--accent);
-  font-size: 1rem;
-  transition: transform 160ms ease;
-}
-
-.questionGrid details[open] summary span {
-  transform: rotate(45deg);
-}
-
-.questionGrid details p {
-  margin: 0;
-  padding: 0 14px 14px;
-  color: var(--muted);
-  font-size: 0.76rem;
-  line-height: 1.65;
 }
 
 @media (max-width: 860px) {
@@ -622,7 +645,7 @@
 
   .profileCard,
   .sectionCard {
-    border-radius: 19px;
+    border-radius: var(--radius-panel);
   }
 
   .profileCard,
@@ -638,6 +661,7 @@
   .profilePortrait {
     width: 96px;
     height: 96px;
+    position: relative;
   }
 
   .profileFacts div {
@@ -657,8 +681,7 @@
     padding: 18px;
   }
 
-  .skillGrid,
-  .questionGrid {
+  .skillGrid {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -681,26 +704,26 @@
     scroll-behavior: auto;
   }
 
-  .resultRow > div span,
-  .questionGrid summary span {
+  .resultRow > div span {
     transition: none;
   }
 }
 
-/* Keep About's large surfaces flush with the dark page background. */
 :global([data-theme="dark"]) .profileCard,
 :global([data-theme="dark"]) .sectionCard {
   background: var(--background);
 }
 
-/* Give light-theme elements inside the main cards a clearer, unified edge. */
+:global([data-theme="dark"]) .skillTrack {
+  background: var(--surface-soft);
+}
+
 :global([data-theme="light"]) .profilePortrait,
 :global([data-theme="light"]) .profileFacts,
 :global([data-theme="light"]) .timelineControls button,
 :global([data-theme="light"]) .timelineDetail,
 :global([data-theme="light"]) .skillItem,
-:global([data-theme="light"]) .voteOptions button,
-:global([data-theme="light"]) .questionGrid details {
+:global([data-theme="light"]) .voteOptions button {
   border-color: #b8c4d2;
 }
 

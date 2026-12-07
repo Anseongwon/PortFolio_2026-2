@@ -40,7 +40,7 @@ export default function EmailCopyButton({ email }: EmailCopyButtonProps) {
   return (
     <button
       aria-label="이메일 주소 복사"
-      className="contact-dock-item contact-dock-item-email"
+      className="contact-dock-item contact-dock-item-email glass-control radius-circle"
       data-copied={copyState === "copied"}
       onClick={copyEmail}
       title={message}

@@ -5,6 +5,7 @@ import {
 } from "@/lib/guestbook";
 import { cleanText, parseTags } from "@/lib/guestbook-helpers";
 import { isDatabaseUnavailableError } from "@/lib/mongodb";
+import { limitPublicWrite } from "@/lib/public-write-limit";
 import type { GuestbookSort, GuestbookTag } from "@/types/guestbook";
 
 export const runtime = "nodejs";
@@ -70,6 +71,9 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
+
+    const limited = await limitPublicWrite("guestbook");
+    if (limited) return limited;
 
     const message = await createGuestbookMessage({ nickname, content, tags });
     return Response.json({ message }, { status: 201 });

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import AdminToggle from "./AdminToggle";
+import styles from "./admin-toggle.module.css";
 
 const navigation = [
   { href: "/about", label: "About Me" },
@@ -25,7 +27,7 @@ export default function Header() {
 
   return (
     <header className="site-header">
-      <div className="glass-surface header-inner">
+      <div className="glass-surface glass-strong radius-pill header-inner">
         <Link className="site-logo" href="/">
           ASW<span aria-hidden="true">.</span>
         </Link>
@@ -46,7 +48,7 @@ export default function Header() {
                       : undefined
                   }
                   onClick={() => setIsMenuOpen(false)}
-                  className={`nav-link ${
+                  className={`nav-link glass-control radius-pill ${
                     pathname === item.href ||
                     (item.href !== "/" && pathname.startsWith(`${item.href}/`))
                       ? "nav-link-active"
@@ -74,6 +76,7 @@ export default function Header() {
           <span />
         </button>
 
+        <div className={styles.actions}>
         <button
           aria-label="다크 모드 전환"
           className="theme-toggle"
@@ -110,6 +113,8 @@ export default function Header() {
             />
           </svg>
         </button>
+        <AdminToggle />
+        </div>
       </div>
     </header>
   );

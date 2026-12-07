@@ -1,6 +1,7 @@
-import { adminErrorResponse, isGuestbookAdmin } from "@/lib/guestbook-admin";
+import { requireAdminMutation } from "@/lib/admin-auth";
 
 export async function POST(request: Request) {
-  if (!isGuestbookAdmin(request)) return adminErrorResponse();
+  const denial = await requireAdminMutation(request);
+  if (denial) return denial;
   return Response.json({ authenticated: true });
 }

@@ -1,0 +1,119 @@
+.pageHeading, .workspace, .copyForm { position: relative; z-index: 1; }
+.pageHeading { margin: 0 0 19px; }
+.pageHeading h1 { margin: 6px 0 12px; font-size: clamp(1.75rem, 4vw, 2.6rem); font-weight: 760; line-height: 1.2; }
+.pageHeading > a, .workspace footer a { color: var(--accent); font-weight: 650; text-underline-offset: 3px; }
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 22px;
+}
+.form { display: grid; min-width: 0; gap: 12px; }
+.panel, .previewBody, .copyForm {
+  min-width: 0;
+  padding: clamp(14px, 3vw, 22px);
+  border: var(--glass-edge-width) solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--text);
+  position: relative;
+}
+.panel h2, .previewBody h2 { margin: 0 0 9px; font-size: 1.08rem; font-weight: 750; }
+.panel h3 { margin: 0; font-size: 0.98rem; font-weight: 720; }
+.form p, .previewBody p, .copyForm p { margin: 6px 0; color: var(--muted); }
+.panel label, .copyForm label { display: block; margin: 9px 0; font-size: 0.9rem; font-weight: 620; }
+.required, .error { color: var(--text); font-weight: 700; }
+.error { display: block; margin-top: 4px; }
+.form fieldset { min-width: 0; margin: 5px 0; padding: 0; border: 0; }
+.form legend { font-size: 0.9rem; font-weight: 660; }
+.form input:not([type="checkbox"], [type="file"]), .form textarea, .form select, .copyForm select {
+  display: block;
+  width: 100%;
+  min-height: 41px;
+  padding: 7px 9px;
+  margin-top: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--text);
+}
+.form textarea { resize: vertical; }
+.workspace :is(button,input,select,textarea,summary):focus-visible,
+.copyForm :is(input,select,button):focus-visible, .pageHeading a:focus-visible, .dialog button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.segments, .row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.row > :is(input, select, label, h3) { flex: 1 1 140px; min-width: 0; }
+.workspace button, .segments a, .fileButton, .dialogBar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  corner-shape: round;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  font-weight: 650;
+  cursor: pointer;
+}
+.workspace button:disabled { opacity: .6; cursor: default; }
+.segments :is([aria-current="page"], [aria-pressed="true"]) {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent-fill) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+}
+.workspace button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+:global([data-theme="dark"]) .workspace button.primary { color: var(--background); }
+.form small { color: var(--muted); }
+.form .error { color: #ac3535; }
+:global([data-theme="dark"]) .form .error { color: #ffb0b1; }
+.form summary { cursor: pointer; font-weight: 700; }
+.form summary > span { margin-inline-start: 7px; color: var(--muted); font-size: 0.8rem; font-weight: 550; }
+.foldBody { display: grid; gap: 9px; padding-top: 10px; }
+.form .item { min-width: 0; padding: 9px 0; border-top: 1px solid var(--border); }
+.item > p { font-size: .85rem; }
+.dragHandle { padding: 3px 7px; color: var(--muted); cursor: grab; user-select: none; }
+.dragHandle:active { cursor: grabbing; }
+.form .checkbox { display: flex; align-items: center; gap: 6px; }
+.imageField { display: grid; grid-template-columns: minmax(70px, 106px) minmax(0, 1fr); gap: 10px; align-items: start; }
+.imageThumb { aspect-ratio: 16/10; border-radius: var(--radius-control); }
+.imageField label.fileButton { display: inline-flex; margin: 0 5px 4px 0; }
+.imageField:has(input[type=file]:focus-visible) label.fileButton { outline: 2px solid var(--accent); outline-offset: 2px; }
+.imageField small, .imageField progress { display: block; max-width: 100%; }
+.imageField summary { margin-top: 6px; font-size: .85rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin-bottom: 0; list-style: none; }
+.chips li { display: inline-flex; align-items: center; padding: 1px 6px 1px 9px; border-radius: var(--radius-pill); corner-shape: round; background: var(--surface-soft); font-size: .85rem; }
+.chips li button { min-height: 24px; width: 24px; padding: 0; background: transparent; border-color: transparent; }
+.preview { position: sticky; top: 94px; min-width: 0; }
+.previewBody nav, .previewBody .segments { margin-bottom: 10px; }
+.workspace button.mobilePreview { display: none; }
+.copyForm { max-width: 620px; display: grid; justify-items: start; gap: 7px; }
+.copyForm input[type=checkbox] { margin-inline-end: 4px; }
+.dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(95vw, 1050px);
+  max-height: 92dvh;
+  padding: clamp(12px, 3vw, 24px);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+  overflow: auto;
+}
+.dialog::backdrop { background: rgb(0 0 0 / 62%); }
+:global(body):has(.dialog[open]) { overflow: hidden; }
+.dialogBar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+@media (max-width: 760px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .preview { position: static; }
+  .workspace button.mobilePreview { display: inline-flex; margin-bottom: 8px; }
+  .previewBody[data-open="false"] { display: none; }
+}

@@ -28,7 +28,7 @@ export default function HomePage() {
           Hi, I&apos;m Seongwon
         </h1>
 
-        <nav aria-label="연락처" className="contact-dock" id="contact">
+        <nav aria-label="연락처" className="contact-dock glass-frame glass-subtle radius-pill" id="contact">
           {orderedContacts.map((contact) =>
             contact.icon === "email" ? (
               <EmailCopyButton email={contact.value} key={contact.label} />
@@ -36,7 +36,7 @@ export default function HomePage() {
               <span
                 aria-disabled="true"
                 aria-label={`${contact.label} 주소 준비 중`}
-                className={`contact-dock-item contact-dock-item-${contact.icon} contact-dock-item-disabled`}
+                className={`contact-dock-item contact-dock-item-${contact.icon} contact-dock-item-disabled glass-control radius-circle`}
                 key={contact.label}
                 title={`${contact.label} 주소 준비 중`}
               >
@@ -45,7 +45,7 @@ export default function HomePage() {
             ) : (
               <a
                 aria-label={contact.label}
-                className={`contact-dock-item contact-dock-item-${contact.icon}`}
+                className={`contact-dock-item contact-dock-item-${contact.icon} glass-control radius-circle`}
                 href={contact.href}
                 key={contact.label}
                 rel="noreferrer"
@@ -70,7 +70,7 @@ export default function HomePage() {
         >
           {quickLinks.map((quickLink) => (
             <Link
-              className="rounded-full border border-[var(--border)] bg-[var(--nav-background)] px-7 py-3 text-base font-medium text-[var(--text)] shadow-[0_3px_10px_rgb(0_0_0/4%)] backdrop-blur-xl transition hover:-translate-y-px hover:border-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] max-md:px-4 max-md:py-2 max-md:text-sm"
+              className="home-quick-action glass-edge glass-medium radius-pill bg-[var(--nav-background)] px-7 py-3 text-base font-medium text-[var(--text)] backdrop-blur-xl transition hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] max-md:px-4 max-md:py-2 max-md:text-sm"
               href={quickLink.href}
               key={quickLink.href}
             >

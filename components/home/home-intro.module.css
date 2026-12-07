@@ -1,0 +1,109 @@
+.intro {
+  --intro-radius: 0px;
+  --intro-feather: 16px;
+  --intro-strength: 0;
+  --wave-gap: clamp(24px, 5vmin, 52px);
+  position: fixed;
+  z-index: 300;
+  inset: 0;
+  display: none;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  touch-action: none;
+}
+
+:global(html[data-home-intro]) .intro { display: block; }
+
+:global(html[data-home-intro="pending"]) .intro ~ :global(.site-header),
+:global(html[data-home-intro="pending"]) .intro ~ :global(.site-content),
+:global(html[data-home-intro="pending"]) .intro ~ :global(.site-footer) {
+  visibility: hidden;
+}
+
+.cover, .ripples {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cover {
+  background: radial-gradient(ellipse at 47% 36%, #fdfdfd 0%, #f6f6f7 58%, #ededf0 100%);
+}
+
+:global(html[data-home-intro="playing"]) .cover {
+  mask-image: radial-gradient(circle, transparent max(0px, var(--intro-radius) - var(--intro-feather)), #000 var(--intro-radius));
+}
+
+.ripples {
+  --crest: var(--intro-radius);
+  --middle: max(0px, var(--crest) - var(--wave-gap));
+  --wake: max(0px, var(--middle) - var(--wave-gap));
+  --tail-ring: radial-gradient(circle, transparent max(0px, var(--wake) - 7px), #64667026 max(0px, var(--wake) - 3px), #ffffffb0 var(--wake), transparent calc(var(--wake) + 6px));
+  background:
+    radial-gradient(circle, transparent max(0px, var(--crest) - 14px), #66697538 max(0px, var(--crest) - 6px), #ffffffec max(0px, var(--crest) - 1px), #fff9f258 calc(var(--crest) + 2px), #90929b25 calc(var(--crest) + 6px), transparent calc(var(--crest) + 11px)),
+    radial-gradient(circle, transparent max(0px, var(--middle) - 10px), #56596735 max(0px, var(--middle) - 4px), #ffffffe0 var(--middle), #a0a2ac2a calc(var(--middle) + 4px), transparent calc(var(--middle) + 9px)),
+    var(--tail-ring);
+  opacity: var(--intro-strength);
+  mask-image: linear-gradient(141deg, #000, #000b 53%, #000 100%);
+}
+
+.drop {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: clamp(28px, 5vmin, 46px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 30% 24%, #fff 0%, #fff9 21%, transparent 48%),
+    radial-gradient(circle at 37% 34%, #efeff2 16%, #d8d9e0 56%, #a9aab4 82%, #c6c8cf 100%);
+  box-shadow: inset 0 -2px 5px #686b7b35, inset 1px 1px 4px #fff, 0 9px 13px #71748130;
+  opacity: 0;
+  transform-origin: center 76%;
+}
+
+:global(html[data-home-intro="playing"]) .drop {
+  animation: pearl-fall var(--intro-fall-duration) both,
+    pearl-settle 335ms var(--intro-fall-duration) forwards;
+}
+
+@keyframes pearl-fall {
+  0% { opacity: 0; transform: translate(-50%, -26vh) scale(.62, .87); animation-timing-function: cubic-bezier(.5, .03, .92, .62); }
+  34% { opacity: 1; }
+  100% { opacity: 1; transform: translate(-50%, -66%) scale(.9, 1.1); }
+}
+
+@keyframes pearl-settle {
+  0% { opacity: 1; transform: translate(-50%, -66%) scale(.9, 1.1); }
+  17% { opacity: 1; transform: translate(-50%, -58%) scale(1.29, .57); }
+  41% { opacity: .97; transform: translate(-50%, -70%) scale(.91, 1.02); }
+  66% { opacity: .62; transform: translate(-50%, -61%) scale(1.04, .79); }
+  100% { opacity: 0; transform: translate(-50%, -57%) scale(.59, .30); }
+}
+
+.skip {
+  position: absolute;
+  inset: auto max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) auto;
+  min-height: 44px;
+  padding: 0 15px;
+  border: 1px solid #7779864d;
+  border-radius: var(--radius-pill);
+  background: #fafafb;
+  color: #383940;
+  font-size: .8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.skip:focus-visible { outline: 2px solid #174cda; outline-offset: 3px; }
+:global(html[data-home-intro="pending"]) .skip { visibility: hidden; }
+
+@media (max-width: 767px) {
+  .ripples { --tail-ring: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-home-intro]) .intro { display: none; }
+  :global(html[data-home-intro="pending"]) .intro ~ :global(.site-header),
+  :global(html[data-home-intro="pending"]) .intro ~ :global(.site-content),
+  :global(html[data-home-intro="pending"]) .intro ~ :global(.site-footer) { visibility: visible; }
+}

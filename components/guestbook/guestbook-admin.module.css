@@ -1,0 +1,10 @@
+.loginLink {
+  color: var(--accent);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.loginLink:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}

@@ -1,5 +1,4 @@
 import { aboutSections } from "@/data/about";
-import { issues } from "@/data/issues";
 import type { Project } from "@/types/project";
 import type { SearchDocument } from "@/types/search";
 
@@ -23,25 +22,25 @@ export function createProjectSearchDocuments(projects: Project[]): SearchDocumen
       pageLabel: "Projects",
       title: project.title,
       section: "프로젝트 소개",
-      content: `${project.summary} ${project.period}`,
+      content: [project.summary, project.overview, project.period].filter(Boolean).join(" "),
       keywords: [project.title, project.type === "team" ? "팀 프로젝트" : "개인 프로젝트"],
       url: `/projects/${project.slug}#overview`,
       isPublic: true,
     },
-    {
+    ...(project.techStack.length || project.architecture || project.architectureImage ? [{
       id: `project-${project.slug}-tech-stack`,
-      page: "projects",
+      page: "projects" as const,
       pageLabel: "Projects",
       title: project.title,
       section: "사용 기술",
-      content: project.techStack.join(", "),
+      content: [project.techStack.join(", "), project.architecture].filter(Boolean).join(" "),
       keywords: [...project.techStack, "기술"],
       url: `/projects/${project.slug}#tech-stack`,
       isPublic: true,
-    },
-    {
+    }] : []),
+    ...(project.role ? [{
       id: `project-${project.slug}-role`,
-      page: "projects",
+      page: "projects" as const,
       pageLabel: "Projects",
       title: project.title,
       section: "담당 역할",
@@ -49,7 +48,7 @@ export function createProjectSearchDocuments(projects: Project[]): SearchDocumen
       keywords: ["역할", "담당"],
       url: `/projects/${project.slug}#contribution`,
       isPublic: true,
-    },
+    }] : []),
     ...(project.features.length > 0
       ? [
           {
@@ -68,18 +67,6 @@ export function createProjectSearchDocuments(projects: Project[]): SearchDocumen
   ]);
 }
 
-const issueDocuments: SearchDocument[] = issues.map((issue) => ({
-  id: `issue-${issue.slug}`,
-  page: "issues",
-  pageLabel: "Dev Issues",
-  title: issue.title,
-  section: "문제 요약",
-  content: issue.summary,
-  keywords: [issue.category, issue.difficulty, issue.status],
-  url: `/issues/${issue.slug}#overview`,
-  isPublic: true,
-}));
-
 const contactDocuments: SearchDocument[] = [
   {
     id: "home-contact-github",
@@ -96,6 +83,5 @@ const contactDocuments: SearchDocument[] = [
 
 export const localSearchDocuments: SearchDocument[] = [
   ...aboutDocuments,
-  ...issueDocuments,
   ...contactDocuments,
 ];

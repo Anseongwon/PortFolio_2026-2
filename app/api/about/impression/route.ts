@@ -4,6 +4,7 @@ import {
 } from "@/lib/about-impressions";
 import { ABOUT_IMPRESSION_OPTIONS } from "@/data/about-impressions";
 import { isDatabaseUnavailableError } from "@/lib/mongodb";
+import { limitPublicWrite } from "@/lib/public-write-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,6 +41,9 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
+
+    const limited = await limitPublicWrite("impression");
+    if (limited) return limited;
 
     return Response.json(await voteForAboutImpression(selected.key));
   } catch (error) {

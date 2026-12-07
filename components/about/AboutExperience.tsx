@@ -60,25 +60,6 @@ function SkillIcon({ name }: { name: SkillIconName }) {
   return <svg aria-hidden="true" viewBox="0 0 32 32"><rect x="4" y="4" width="24" height="24" rx="5" fill="none" stroke="currentColor" strokeWidth="1.8" /><text x="16" y="20" fill="currentColor" fontSize={name === "javascript" ? "10" : "14"} fontWeight="800" textAnchor="middle">{label}</text></svg>;
 }
 
-const questions = [
-  {
-    question: "왜 정보보호학과를 선택했나요?",
-    answer: "디지털 환경을 안전하게 만드는 원리를 배우고, 개발 과정에서도 보안을 함께 고려하고 싶어 선택했습니다.",
-  },
-  {
-    question: "가장 기억에 남는 프로젝트는 무엇인가요?",
-    answer: "현재의 포트폴리오입니다. 화면 디자인부터 API와 MongoDB 연결까지 직접 다듬으며 배운 내용을 하나씩 적용하고 있습니다.",
-  },
-  {
-    question: "어떤 개발자가 되고 싶나요?",
-    answer: "기초를 소홀히 하지 않고, 문제를 끝까지 살펴 사용자가 안심하고 이용할 수 있는 서비스를 만드는 개발자가 되고 싶습니다.",
-  },
-  {
-    question: "앞으로의 목표는 무엇인가요?",
-    answer: "웹 개발과 정보보호 역량을 함께 쌓고, 실제 사용자가 있는 프로젝트를 완성하며 경험의 폭을 넓히는 것이 목표입니다.",
-  },
-] as const;
-
 type ImpressionOption = { key: string; label: string; votes: number };
 type ImpressionResponse = { options: ImpressionOption[]; total: number; message?: string };
 
@@ -95,6 +76,7 @@ export default function AboutExperience({
   initialTotalVotes = 0,
   initialLoadSucceeded = false,
 }: AboutExperienceProps) {
+  const contentRef = useRef<HTMLDivElement>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
   const [activeJourney, setActiveJourney] = useState(0);
   const [impressions, setImpressions] = useState<ImpressionOption[]>(initialImpressions);
@@ -103,6 +85,36 @@ export default function AboutExperience({
   const [votedImpression, setVotedImpression] = useState("");
   const [votePending, setVotePending] = useState(false);
   const [voteError, setVoteError] = useState("");
+
+  useEffect(() => {
+    const content = contentRef.current;
+    if (!content || !window.IntersectionObserver || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const skillItems = [...content.querySelectorAll<HTMLElement>(`.${styles.skillItem}`)];
+    const revealTargets = [...content.querySelectorAll<HTMLElement>(":scope > section"), ...skillItems]
+      .filter((item) => item.getBoundingClientRect().top >= window.innerHeight && !item.matches(":target, :focus-within"));
+    const fillTargets = typeof window.CSS?.registerProperty === "function" ? skillItems : [];
+    const targets = new Set([...revealTargets, ...fillTargets]);
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const item = entry.target as HTMLElement;
+        if (item.dataset.aboutReveal) item.dataset.aboutReveal = "visible";
+        if (item.dataset.skillFill) item.dataset.skillFill = "visible";
+        observer.unobserve(item);
+      }
+    }, { rootMargin: "0px 0px -20px" });
+
+    for (const item of revealTargets) item.dataset.aboutReveal = "pending";
+    for (const item of fillTargets) item.dataset.skillFill = "pending";
+    for (const item of targets) observer.observe(item);
+
+    return () => {
+      observer.disconnect();
+      for (const item of revealTargets) delete item.dataset.aboutReveal;
+      for (const item of fillTargets) delete item.dataset.skillFill;
+    };
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -163,7 +175,6 @@ export default function AboutExperience({
       try {
         window.localStorage.setItem(voteStorageKey, selectedImpression);
       } catch {
-        // The server vote is still valid if browser storage is unavailable.
       }
     } catch (error) {
       setVoteError(error instanceof Error ? error.message : "투표를 저장하지 못했습니다.");
@@ -175,10 +186,10 @@ export default function AboutExperience({
   const selectedJourney = journeyItems[activeJourney];
 
   return (
-    <div className={styles.content}>
-      <section className={styles.profileCard} id="introduction">
+    <div className={styles.content} ref={contentRef}>
+      <section className={`${styles.profileCard} glass-edge glass-medium radius-panel`} id="introduction">
         <div className={styles.profileIntro}>
-          <div className={styles.profilePortrait}>
+          <div className={`${styles.profilePortrait} glass-media glass-control radius-circle`}>
             <Image
               alt="안성원 프로필"
               height={160}
@@ -194,7 +205,7 @@ export default function AboutExperience({
             </p>
           </div>
         </div>
-        <dl className={styles.profileFacts}>
+        <dl className={`${styles.profileFacts} glass-frame glass-subtle`}>
           <div>
             <dt>전공</dt>
             <dd>중부대학교 정보보호학과</dd>
@@ -210,7 +221,7 @@ export default function AboutExperience({
         </dl>
       </section>
 
-      <section className={styles.sectionCard} id="timeline">
+      <section className={`${styles.sectionCard} glass-edge glass-medium radius-panel`} id="timeline">
         <div className={styles.sectionHeading}>
           <div>
             <h2>Timeline</h2>
@@ -240,12 +251,12 @@ export default function AboutExperience({
           {journeyItems.map((item, index) => (
             <button
               aria-pressed={activeJourney === index}
-              className={styles.timelineItem}
+              className={styles.timelineItem} data-glass="off"
               key={`${item.year}-${item.title}`}
               onClick={() => focusJourney(index)}
               type="button"
             >
-              <span className={styles.timelineYear}>{item.year}</span>
+              <span className={`${styles.timelineYear} glass-control radius-pill`}>{item.year}</span>
               <span className={styles.timelineLine} />
               <strong>{item.title}</strong>
               <small>{item.summary}</small>
@@ -253,7 +264,7 @@ export default function AboutExperience({
           ))}
         </div>
 
-        <article className={styles.timelineDetail} aria-live="polite">
+        <article className={`${styles.timelineDetail} glass-frame glass-subtle`} aria-live="polite">
           <div>
             <span>{selectedJourney.year}</span>
             <h3>{selectedJourney.title}</h3>
@@ -263,13 +274,13 @@ export default function AboutExperience({
           </div>
           <div className={styles.tagList}>
             {selectedJourney.technologies.map((technology) => (
-              <span key={technology}>{technology}</span>
+              <span className="glass-control radius-pill" key={technology}>{technology}</span>
             ))}
           </div>
         </article>
       </section>
 
-      <section className={styles.sectionCard} id="skills">
+      <section className={`${styles.sectionCard} glass-edge glass-medium radius-panel`} id="skills">
         <div className={styles.sectionHeading}>
           <div>
             <h2>Skills</h2>
@@ -279,19 +290,26 @@ export default function AboutExperience({
         <div className={styles.skillGrid}>
           {skills.map((skill) => (
             <article
-              className={styles.skillItem}
+              className={`${styles.skillItem} glass-frame glass-subtle`}
               key={skill.name}
               style={{
                 "--skill-color": skill.color,
                 "--skill-soft": skill.soft,
                 "--skill-ink": skill.ink,
+                "--skill-level": skill.level,
               } as CSSProperties}
             >
               <span className={styles.skillIcon}><SkillIcon name={skill.icon} /></span>
               <div className={styles.skillBody}>
-                <div className={styles.skillMeta}><strong>{skill.name}</strong><span>{skill.level}%</span></div>
+                <div className={styles.skillMeta}>
+                  <strong>{skill.name}</strong>
+                  <span className={styles.skillPercentage}>
+                    <span className={styles.skillPercentageValue}>{skill.level}%</span>
+                    <span className={styles.skillPercentageCounter} aria-hidden="true" />
+                  </span>
+                </div>
                 <div className={styles.skillTrack} aria-label={`${skill.name} 학습 수준 ${skill.level}%`}>
-                  <span style={{ width: `${skill.level}%` }} />
+                  <span />
                 </div>
               </div>
             </article>
@@ -299,13 +317,13 @@ export default function AboutExperience({
         </div>
       </section>
 
-      <section className={styles.sectionCard} id="first-impression">
+      <section className={`${styles.sectionCard} glass-edge glass-medium radius-panel`} id="first-impression">
         <div className={styles.sectionHeading}>
           <div>
             <h2>First Impression</h2>
             <p>여러분이 본 저의 모습을 알려주세요.</p>
           </div>
-          <span className={styles.participantCount}>총 {totalVotes}명 참여</span>
+          <span className={`${styles.participantCount} glass-control radius-pill`}>총 {totalVotes}명 참여</span>
         </div>
 
         <div className={styles.impressionLayout}>
@@ -351,7 +369,7 @@ export default function AboutExperience({
         </div>
       </section>
 
-      <section className={styles.sectionCard} id="recent-update">
+      <section className={`${styles.sectionCard} glass-edge glass-medium radius-panel`} id="recent-update">
         <div className={styles.sectionHeading}>
           <div>
             <h2>Recent Update</h2>
@@ -368,22 +386,6 @@ export default function AboutExperience({
         </ol>
       </section>
 
-      <section className={styles.sectionCard} id="q-and-a">
-        <div className={styles.sectionHeading}>
-          <div>
-            <h2>Q&amp;A</h2>
-            <p>자주 궁금해할 만한 질문을 모았습니다.</p>
-          </div>
-        </div>
-        <div className={styles.questionGrid}>
-          {questions.map((item) => (
-            <details key={item.question}>
-              <summary>{item.question}<span aria-hidden="true">＋</span></summary>
-              <p>{item.answer}</p>
-            </details>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }

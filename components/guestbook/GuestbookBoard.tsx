@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   type CSSProperties,
   type FormEvent,
@@ -11,6 +12,8 @@ import {
 } from "react";
 
 import { GUESTBOOK_LIMITS, GUESTBOOK_TAGS } from "@/data/guestbook";
+import { useAdminStatus } from "@/components/layout/AdminStatus";
+import styles from "./guestbook-admin.module.css";
 import type {
   GuestbookMessage,
   GuestbookSort,
@@ -20,6 +23,7 @@ import type {
 type ApiError = { message?: string };
 
 type GuestbookBoardProps = {
+  initialAdmin?: boolean;
   initialMessages?: GuestbookMessage[];
   initialTotal?: number;
   initialLoadSucceeded?: boolean;
@@ -63,8 +67,12 @@ function GuestbookAvatar({
 
 async function readResponse<T>(response: Response) {
   const data = (await response.json()) as T & ApiError;
-  if (!response.ok) throw new Error(data.message || "요청을 처리하지 못했습니다.");
+  if (!response.ok) throw new GuestbookRequestError(data.message || "요청을 처리하지 못했습니다.", response.status);
   return data;
+}
+
+class GuestbookRequestError extends Error {
+  constructor(message: string, readonly status: number) { super(message); }
 }
 
 function SendIcon() {
@@ -134,6 +142,7 @@ function PinIcon({ active = false }: { active?: boolean }) {
 }
 
 export default function GuestbookBoard({
+  initialAdmin = false,
   initialMessages = [],
   initialTotal = 0,
   initialLoadSucceeded = false,
@@ -148,9 +157,11 @@ export default function GuestbookBoard({
   const [loading, setLoading] = useState(!initialLoadSucceeded);
   const [error, setError] = useState("");
   const [isComposerOpen, setIsComposerOpen] = useState(false);
-  const [isAdminDialogOpen, setIsAdminDialogOpen] = useState(false);
-  const [adminKey, setAdminKey] = useState("");
-  const [isAdmin, setIsAdmin] = useState(false);
+  const { session, invalidate } = useAdminStatus();
+  const isAdmin = session === undefined ? initialAdmin : Boolean(session);
+  const [adminError, setAdminError] = useState("");
+  const [needsLogin, setNeedsLogin] = useState(false);
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const skipInitialLoadRef = useRef(initialLoadSucceeded);
   const isFiltered = sort === "favorite" || activeTag !== "all" || Boolean(search);
 
@@ -195,56 +206,66 @@ export default function GuestbookBoard({
   }, [loadMessages]);
 
   useEffect(() => {
-    const savedKey = window.sessionStorage.getItem("guestbook-admin-key");
-    if (!savedKey) return;
-
-    const timeoutId = window.setTimeout(() => {
-      setAdminKey(savedKey);
-      setIsAdmin(true);
-    }, 0);
-
-    return () => window.clearTimeout(timeoutId);
+    try { window.sessionStorage.removeItem("guestbook-admin-key"); } catch {}
   }, []);
 
   useEffect(() => {
     function closeDialog(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
       setIsComposerOpen(false);
-      setIsAdminDialogOpen(false);
     }
 
     window.addEventListener("keydown", closeDialog);
     return () => window.removeEventListener("keydown", closeDialog);
   }, []);
 
+  function handleAdminError(caught: unknown, fallback: string) {
+    if (caught instanceof GuestbookRequestError && caught.status === 401) {
+      setNeedsLogin(true);
+      invalidate();
+    }
+    setAdminError(caught instanceof Error ? caught.message : fallback);
+  }
+
+  function setReplyDraft(id: string, value: string) {
+    setReplyDrafts((current) => {
+      if (value) return { ...current, [id]: value };
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
+  }
+
   async function updateAdminState(update: Record<string, boolean>) {
     if (!selectedMessage) return;
 
+    setAdminError("");
     try {
       const response = await fetch(`/api/guestbook/${selectedMessage._id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(update),
       });
       await readResponse<{ message: GuestbookMessage }>(response);
       await loadMessages();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "상태를 변경하지 못했습니다.");
+      handleAdminError(caught, "상태를 변경하지 못했습니다.");
     }
   }
 
   async function deleteMessage() {
     if (!selectedMessage || !window.confirm("이 메시지와 모든 답장을 삭제할까요?")) return;
 
+    setAdminError("");
     try {
       const response = await fetch(`/api/guestbook/${selectedMessage._id}`, {
         method: "DELETE",
-        headers: { "x-admin-key": adminKey },
       });
       await readResponse<{ deleted: boolean }>(response);
+      setReplyDraft(selectedMessage._id, "");
       await loadMessages();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "메시지를 삭제하지 못했습니다.");
+      handleAdminError(caught, "메시지를 삭제하지 못했습니다.");
     }
   }
 
@@ -266,7 +287,7 @@ export default function GuestbookBoard({
         </button>
       </header>
 
-      <div className="guestbook-shell">
+      <div className="guestbook-shell glass-edge glass-medium radius-panel">
         <aside className="guestbook-inbox">
           <div className="guestbook-inbox-toolbar">
             <strong>
@@ -353,7 +374,7 @@ export default function GuestbookBoard({
                     </span>
                     <span className="guestbook-list-preview">{message.content}</span>
                     <span className="guestbook-list-meta">
-                      {message.tags.map((tag) => <span key={tag}>#{tag}</span>)}
+                      {message.tags.map((tag) => <span className="glass-control radius-pill" key={tag}>#{tag}</span>)}
                       {message.replies.length > 0 && <small>답장 {message.replies.length}</small>}
                     </span>
                   </span>
@@ -389,18 +410,11 @@ export default function GuestbookBoard({
                   </div>
                 </div>
 
-                <div className="guestbook-thread-actions">
+                {isAdmin && <div className="guestbook-thread-actions">
                   <button
                     aria-label={selectedMessage.isFavorite ? "즐겨찾기 해제" : "즐겨찾기"}
                     className={`guestbook-action-favorite${selectedMessage.isFavorite ? " is-active" : ""}`}
-                    onClick={() => {
-                      if (!isAdmin) {
-                        setIsAdminDialogOpen(true);
-                        return;
-                      }
-                      void updateAdminState({ isFavorite: !selectedMessage.isFavorite });
-                    }}
-                    title={isAdmin ? "즐겨찾기" : "관리자 인증 후 즐겨찾기"}
+                    onClick={() => void updateAdminState({ isFavorite: !selectedMessage.isFavorite })}
                     type="button"
                   >
                     <HeartIcon active={selectedMessage.isFavorite} />
@@ -408,48 +422,21 @@ export default function GuestbookBoard({
                   <button
                     aria-label={selectedMessage.isPinned ? "상단 고정 해제" : "상단 고정"}
                     className={`guestbook-action-pin${selectedMessage.isPinned ? " is-active" : ""}`}
-                    onClick={() => {
-                      if (!isAdmin) {
-                        setIsAdminDialogOpen(true);
-                        return;
-                      }
-                      void updateAdminState({ isPinned: !selectedMessage.isPinned });
-                    }}
-                    title={isAdmin ? "상단 고정" : "관리자 인증 후 상단 고정"}
+                    onClick={() => void updateAdminState({ isPinned: !selectedMessage.isPinned })}
                     type="button"
                   >
                     <PinIcon active={selectedMessage.isPinned} />
                   </button>
-                  {isAdmin && (
-                    <>
-                      <button className="guestbook-action-delete" aria-label="메시지 삭제" onClick={() => void deleteMessage()} title="삭제" type="button">×</button>
-                    </>
-                  )}
-                  <button
-                    aria-label={isAdmin ? "관리자 모드 종료" : "관리자 모드"}
-                    onClick={() => {
-                      if (isAdmin) {
-                        window.sessionStorage.removeItem("guestbook-admin-key");
-                        setAdminKey("");
-                        setIsAdmin(false);
-                      } else {
-                        setIsAdminDialogOpen(true);
-                      }
-                    }}
-                    title={isAdmin ? "관리자 모드 종료" : "관리자 모드"}
-                    type="button"
-                  >
-                    {isAdmin ? "🔓" : "🔒"}
-                  </button>
-                </div>
+                  <button className="guestbook-action-delete" aria-label="메시지 삭제" onClick={() => void deleteMessage()} title="삭제" type="button">×</button>
+                </div>}
               </header>
 
               <div className="guestbook-thread-scroll">
-                <div className="guestbook-visitor-message">
+                <div className="guestbook-visitor-message glass-frame glass-subtle">
                   <p>{selectedMessage.content}</p>
                   {selectedMessage.tags.length > 0 && (
                     <div className="guestbook-message-tags">
-                      {selectedMessage.tags.map((tag) => <span key={tag}>#{tag}</span>)}
+                      {selectedMessage.tags.map((tag) => <span className="glass-control radius-pill" key={tag}>#{tag}</span>)}
                     </div>
                   )}
                 </div>
@@ -459,7 +446,8 @@ export default function GuestbookBoard({
                 ) : (
                   selectedMessage.replies.map((reply) => (
                     <div className="guestbook-admin-message" key={reply._id}>
-                      <p>{reply.content}</p>
+                      {reply.isAdmin && <span>관리자</span>}
+                      <p className="glass-frame glass-subtle">{reply.content}</p>
                       <time dateTime={reply.createdAt}>{formatDate(reply.createdAt, true)}</time>
                     </div>
                   ))
@@ -468,13 +456,23 @@ export default function GuestbookBoard({
 
               {isAdmin ? (
                 <ReplyForm
-                  adminKey={adminKey}
+                  key={selectedMessage._id}
+                  content={replyDrafts[selectedMessage._id] ?? ""}
                   messageId={selectedMessage._id}
-                  onCompleted={loadMessages}
-                  onError={setError}
+                  onChange={(value) => setReplyDraft(selectedMessage._id, value)}
+                  onCompleted={async () => {
+                    setReplyDraft(selectedMessage._id, "");
+                    await loadMessages();
+                  }}
+                  onStart={() => { setAdminError(""); setNeedsLogin(false); }}
+                  onError={(caught) => handleAdminError(caught, "답장을 등록하지 못했습니다.")}
                 />
               ) : (
-                <div className="guestbook-public-note">답장은 관리자만 작성할 수 있으며, 모든 대화는 공개됩니다.</div>
+                <div className="guestbook-public-note">
+                  {needsLogin || Object.keys(replyDrafts).length ? <>
+                    답장을 계속하려면 <Link className={styles.loginLink} href="/admin/login" target="_blank" rel="noreferrer">새 탭에서 다시 로그인</Link>해주세요.
+                  </> : "답장은 관리자만 작성할 수 있으며, 모든 대화는 공개됩니다."}
+                </div>
               )}
             </>
           ) : (
@@ -487,6 +485,7 @@ export default function GuestbookBoard({
       </div>
 
       {error && messages.length > 0 && <p className="guestbook-page-error" role="alert">{error}</p>}
+      {adminError && <p className="guestbook-page-error" role="alert">{adminError}</p>}
 
       {isComposerOpen && (
         <ComposerModal
@@ -499,17 +498,6 @@ export default function GuestbookBoard({
         />
       )}
 
-      {isAdminDialogOpen && (
-        <AdminDialog
-          onClose={() => setIsAdminDialogOpen(false)}
-          onAuthenticated={(key) => {
-            window.sessionStorage.setItem("guestbook-admin-key", key);
-            setAdminKey(key);
-            setIsAdmin(true);
-            setIsAdminDialogOpen(false);
-          }}
-        />
-      )}
     </section>
   );
 }
@@ -557,7 +545,7 @@ function ComposerModal({
 
   return (
     <div className="guestbook-modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <section aria-labelledby="guestbook-composer-title" aria-modal="true" className="guestbook-modal" role="dialog">
+      <section aria-labelledby="guestbook-composer-title" aria-modal="true" className="guestbook-modal glass-edge glass-medium radius-card" role="dialog">
         <header>
           <div>
             <h2 id="guestbook-composer-title">메시지 남기기</h2>
@@ -620,106 +608,56 @@ function ComposerModal({
 }
 
 function ReplyForm({
-  adminKey,
+  content,
   messageId,
+  onChange,
   onCompleted,
   onError,
+  onStart,
 }: {
-  adminKey: string;
+  content: string;
   messageId: string;
+  onChange: (value: string) => void;
   onCompleted: () => Promise<void>;
-  onError: (message: string) => void;
+  onError: (error: unknown) => void;
+  onStart: () => void;
 }) {
-  const [content, setContent] = useState("");
   const [pending, setPending] = useState(false);
 
   async function submitReply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending) return;
     setPending(true);
-    onError("");
+    onStart();
 
     try {
       const response = await fetch(`/api/guestbook/${messageId}/reply`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content }),
       });
       await readResponse<{ message: GuestbookMessage }>(response);
-      setContent("");
       await onCompleted();
     } catch (caught) {
-      onError(caught instanceof Error ? caught.message : "답장을 등록하지 못했습니다.");
+      onError(caught);
     } finally {
       setPending(false);
     }
   }
 
   return (
-    <form className="guestbook-reply-form" onSubmit={submitReply}>
+    <form className="guestbook-reply-form glass-frame glass-subtle" onSubmit={submitReply}>
       <textarea
         aria-label="관리자 답장"
         maxLength={GUESTBOOK_LIMITS.reply}
-        onChange={(event) => setContent(event.target.value)}
+        onChange={(event) => onChange(event.target.value)}
         placeholder="답변을 남겨주세요 ..."
         required
+        readOnly={pending}
         rows={2}
         value={content}
       />
       <button aria-label="답장 전송" disabled={pending} type="submit"><SendIcon /></button>
     </form>
-  );
-}
-
-function AdminDialog({
-  onClose,
-  onAuthenticated,
-}: {
-  onClose: () => void;
-  onAuthenticated: (key: string) => void;
-}) {
-  const [key, setKey] = useState("");
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
-
-  async function authenticate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPending(true);
-    setError("");
-
-    try {
-      const response = await fetch("/api/guestbook/admin", {
-        method: "POST",
-        headers: { "x-admin-key": key },
-      });
-      await readResponse<{ authenticated: boolean }>(response);
-      onAuthenticated(key);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "관리자 인증에 실패했습니다.");
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return (
-    <div className="guestbook-modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <section aria-labelledby="guestbook-admin-title" aria-modal="true" className="guestbook-modal guestbook-admin-modal" role="dialog">
-        <header>
-          <div>
-            <h2 id="guestbook-admin-title">관리자 모드</h2>
-          </div>
-          <button aria-label="관리자 창 닫기" onClick={onClose} type="button">×</button>
-        </header>
-        <form onSubmit={authenticate}>
-          <label>
-            <span>관리자 키</span>
-            <input autoFocus onChange={(event) => setKey(event.target.value)} required type="password" value={key} />
-          </label>
-          {error && <p className="guestbook-form-error" role="alert">{error}</p>}
-          <button className="guestbook-submit-button" disabled={pending} type="submit">
-            {pending ? "확인 중..." : "관리자 모드 시작"}
-          </button>
-        </form>
-      </section>
-    </div>
   );
 }

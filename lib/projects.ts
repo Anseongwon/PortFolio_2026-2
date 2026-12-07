@@ -3,7 +3,8 @@ import "server-only";
 import { cache } from "react";
 
 import { projects as staticProjects } from "@/data/projects";
-import { requireDatabaseConnection } from "@/lib/mongodb";
+import { connectToDatabase, requireDatabaseConnection } from "@/lib/mongodb";
+import { optionalText, projectImageSource, projectLink, projectSlugPattern, type ProjectEditableField } from "@/lib/project-fields";
 import ProjectModel from "@/models/Project";
 import type { Project } from "@/types/project";
 
@@ -14,78 +15,104 @@ export class ProjectSlugConflictError extends Error {
   }
 }
 
-function optionalText(value: unknown) {
-  return typeof value === "string" && value ? value : undefined;
+function stringList(value: unknown) {
+  return Array.isArray(value) ? value.flatMap((item) => optionalText(item) ?? []) : [];
+}
+
+function isPublicProject(document: Record<string, unknown>) {
+  return document.isPublic !== false
+    && document.status !== "draft"
+    && !["private", "draft", "unpublished"].includes(String(document.visibility ?? ""));
 }
 
 function serializeProject(document: unknown): Project {
   const project = document as Record<string, unknown>;
   const gallery = Array.isArray(project.gallery)
-    ? project.gallery.map((item) => {
+    ? project.gallery.flatMap((item) => {
+        if (!item || typeof item !== "object") return [];
         const image = item as Record<string, unknown>;
-        return {
-          src: String(image.src ?? ""),
-          title: String(image.title ?? ""),
-          alt: String(image.alt ?? ""),
-        };
+        const src = projectImageSource(image.src);
+        if (!src) return [];
+        return [{ src, title: optionalText(image.title) ?? "", alt: optionalText(image.alt) ?? "" }];
       })
     : [];
 
   return {
     slug: String(project.slug ?? ""),
-    title: String(project.title ?? ""),
-    summary: String(project.summary ?? ""),
-    type: project.type === "team" ? "team" : "personal",
-    status: project.status === "completed" ? "completed" : "in-progress",
-    startedAt: String(project.startedAt ?? ""),
-    period: String(project.period ?? ""),
+    title: optionalText(project.title) ?? "",
+    summary: optionalText(project.summary) ?? "",
+    type: project.type === "team" || project.type === "personal" ? project.type : isPublicProject(project) ? "personal" : undefined,
+    status: project.status === "completed" || project.status === "in-progress" || project.status === "maintenance" ? project.status : undefined,
+    startedAt: optionalText(project.startedAt) ?? "",
+    endedAt: optionalText(project.endedAt),
+    period: optionalText(project.period) ?? "",
     learningTopic: optionalText(project.learningTopic),
-    role: String(project.role ?? ""),
+    role: optionalText(project.role) ?? "",
     overview: optionalText(project.overview),
-    techStack: Array.isArray(project.techStack)
-      ? project.techStack.map(String)
-      : [],
-    features: Array.isArray(project.features) ? project.features.map(String) : [],
+    techStack: stringList(project.techStack),
+    features: stringList(project.features),
+    featureItems: Array.isArray(project.featureItems) ? project.featureItems.flatMap((item) => {
+      if (!item || typeof item !== "object") return [];
+      const { name, description } = item as Record<string, unknown>;
+      const label = optionalText(name);
+      const detail = optionalText(description);
+      return label || detail ? [{ name: label ?? "", description: detail }] : [];
+    }) : undefined,
     learnings: optionalText(project.learnings),
-    thumbnail: optionalText(project.thumbnail),
-    lightThumbnail: optionalText(project.lightThumbnail),
+    thumbnail: projectImageSource(project.thumbnail),
+    lightThumbnail: projectImageSource(project.lightThumbnail),
+    includeThumbnailInGallery: project.includeThumbnailInGallery !== false,
     gallery: gallery.length ? gallery : undefined,
-    githubUrl: optionalText(project.githubUrl),
-    demoUrl: optionalText(project.demoUrl),
+    githubUrl: projectLink(project.githubUrl),
+    demoUrl: projectLink(project.demoUrl),
     demoPending: Boolean(project.demoPending),
+    isPublic: isPublicProject(project),
+    updatedAt: project.updatedAt instanceof Date && Number.isFinite(project.updatedAt.getTime())
+      ? project.updatedAt.toISOString() : undefined,
+    architecture: optionalText(project.architecture),
+    architectureImage: projectImageSource(project.architectureImage),
+    featureDetails: project.featureDetails && typeof project.featureDetails === "object"
+      ? Object.fromEntries(Object.entries(project.featureDetails).flatMap(([key, value]) => {
+          const description = optionalText(value);
+          return description ? [[key, description]] : [];
+        }))
+      : undefined,
   };
 }
 
-export async function getProjects() {
-  try {
-    await requireDatabaseConnection();
-    const storedProjects = await ProjectModel.find({})
-      .sort({ startedAt: -1, createdAt: -1 })
-      .maxTimeMS(3000)
-      .lean();
-    const merged = new Map(staticProjects.map((project) => [project.slug, project]));
+export async function getManagedProjects() {
+  const originals = staticProjects.map((project) => serializeProject(project));
+  if (!await connectToDatabase()) return originals;
 
-    for (const project of storedProjects.map(serializeProject)) {
-      if (!merged.has(project.slug)) merged.set(project.slug, project);
-    }
+  const stored = await ProjectModel.find({}).maxTimeMS(3000).lean();
+  const merged = new Map(originals.map((project) => [
+    project.slug, { project, date: project.startedAt },
+  ]));
 
-    return [...merged.values()].sort((a, b) =>
-      b.startedAt.localeCompare(a.startedAt),
-    );
-  } catch (error) {
-    console.error("MongoDB 프로젝트 목록을 불러오지 못해 정적 목록을 사용합니다.", error);
-    return staticProjects;
+  for (const record of stored) {
+    const project = serializeProject(record);
+    merged.set(project.slug, {
+      project,
+      date: project.startedAt || (record.createdAt instanceof Date ? record.createdAt.toISOString() : ""),
+    });
   }
+
+  return [...merged.values()].sort((a, b) => b.date.localeCompare(a.date)).map(({ project }) => project);
+}
+
+export async function getProjects() {
+  return (await getManagedProjects()).filter((project) => project.isPublic !== false);
 }
 
 export const getProjectBySlug = cache(async (slug: string) => {
-  const staticProject = staticProjects.find((project) => project.slug === slug);
-  if (staticProject) return staticProject;
-
+  if (slug.length > 80 || !projectSlugPattern.test(slug)) return null;
+  const original = staticProjects.find((project) => project.slug === slug);
   try {
-    await requireDatabaseConnection();
-    const project = await ProjectModel.findOne({ slug }).maxTimeMS(3000).lean();
-    return project ? serializeProject(project) : null;
+    const stored = await connectToDatabase()
+      ? await ProjectModel.findOne({ slug }).maxTimeMS(3000).lean()
+      : null;
+    const project = stored ? serializeProject(stored) : original ? serializeProject(original) : null;
+    return project?.isPublic === false ? null : project;
   } catch (error) {
     console.error("MongoDB 프로젝트를 불러오지 못했습니다.", error);
     return null;
@@ -104,4 +131,42 @@ export async function createProject(input: Project) {
 
   const project = await ProjectModel.create(input);
   return serializeProject(project.toObject());
+}
+
+export async function getManagedProjectBySlug(slug: string) {
+  await requireDatabaseConnection();
+  const stored = await ProjectModel.findOne({ slug }).maxTimeMS(3000).lean();
+  const original = stored ?? staticProjects.find((item) => item.slug === slug);
+  return original ? serializeProject(original) : null;
+}
+
+export async function updateProject(input: Project, fields: ProjectEditableField[], draftsOnly = false) {
+  await requireDatabaseConnection();
+  const original = staticProjects.find((project) => project.slug === input.slug);
+  const set: Record<string, unknown> = {};
+  const unset: Record<string, 1> = {};
+  for (const field of fields) {
+    if (input[field] === undefined) unset[field] = 1;
+    else set[field] = input[field];
+  }
+  if (fields.includes("isPublic")) {
+    unset.visibility = 1;
+    if (input.status === undefined) unset.status = 1;
+  }
+
+  const insert = original
+    ? Object.fromEntries(Object.entries(original).filter(([field]) => field !== "slug" && !Object.hasOwn(set, field) && !Object.hasOwn(unset, field)))
+    : {};
+  const project = await ProjectModel.findOneAndUpdate(
+    { slug: input.slug, ...(draftsOnly ? {
+      $or: [{ isPublic: false }, { status: "draft" }, { visibility: { $in: ["private", "draft", "unpublished"] } }],
+    } : {}) },
+    {
+      $set: set,
+      $unset: unset,
+      ...(original ? { $setOnInsert: insert } : {}),
+    },
+    { new: true, runValidators: true, upsert: Boolean(original) && !draftsOnly, strict: false },
+  ).lean();
+  return project ? serializeProject(project) : null;
 }

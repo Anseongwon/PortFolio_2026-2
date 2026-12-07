@@ -1,172 +1,53 @@
-'use client'
+"use client";
 
-import Image from 'next/image'
-import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useRef, useState } from "react";
 
-type GalleryImage = {
-  src: string
-  title: string
-  alt: string
-}
+import styles from "@/app/projects/projects.module.css";
+import type { Project } from "@/types/project";
+import ProjectImage from "./ProjectImage";
 
-type ProjectGalleryProps = {
-  images: GalleryImage[]
-}
+type GalleryImage = NonNullable<Project["gallery"]>[number];
 
-export default function ProjectGallery({ images }: ProjectGalleryProps) {
-  const [activeIndex, setActiveIndex] = useState(0)
-  const [expandedIndex, setExpandedIndex] = useState<number | null>(null)
-  const closeButtonRef = useRef<HTMLButtonElement>(null)
-  const previousFocusRef = useRef<HTMLElement | null>(null)
-
-  useEffect(() => {
-    if (expandedIndex === null) {
-      return
-    }
-
-    const previousOverflow = document.body.style.overflow
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setExpandedIndex(null)
-      }
-    }
-
-    document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', handleKeyDown)
-    closeButtonRef.current?.focus()
-
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', handleKeyDown)
-      previousFocusRef.current?.focus()
-    }
-  }, [expandedIndex])
-
-  if (images.length === 0) {
-    return null
-  }
-
-  const previousIndex = (activeIndex - 1 + images.length) % images.length
-  const nextIndex = (activeIndex + 1) % images.length
-  const visibleItems = [
-    { index: previousIndex, position: 'before' },
-    { index: activeIndex, position: 'active' },
-    { index: nextIndex, position: 'after' },
-  ].filter(
-    (item, itemIndex, items) =>
-      items.findIndex((candidate) => candidate.index === item.index) === itemIndex,
-  )
-  const activeImage = images[activeIndex]
-  const expandedImage = expandedIndex === null ? null : images[expandedIndex]
-
-  function openExpandedImage(index: number) {
-    previousFocusRef.current = document.activeElement as HTMLElement | null
-    setExpandedIndex(index)
-  }
+export default function ProjectGallery({ images, preview = false }: { images: GalleryImage[]; preview?: boolean }) {
+  const [active, choose] = useState(0);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
+  const image = images[active] ?? images[0];
+  if (!image) return null;
+  const title = image.title || `화면 ${active + 1}`;
+  const displayedImage = <ProjectImage alt={image.alt || title} className={styles.galleryImage} src={image.src} sizes="(max-width: 760px) 94vw, 890px" />;
 
   return (
     <>
-      <div className="project-gallery">
-        <div className="project-gallery-stage">
-          {visibleItems.map(({ index, position }) => {
-            const image = images[index]
-            const isActive = index === activeIndex
-
-            return (
-              <div
-                className={`project-gallery-card project-gallery-card-${position}`}
-                key={image.src}
-              >
-                <button
-                  aria-label={`${image.title} 화면 선택`}
-                  aria-pressed={isActive}
-                  onClick={() => setActiveIndex(index)}
-                  type="button"
-                >
-                  <Image
-                    alt={image.alt}
-                    fill
-                    sizes="(max-width: 800px) 82vw, 640px"
-                    src={image.src}
-                  />
+      <figure className={styles.gallery}>
+        {preview ? displayedImage : <button aria-label={`${title} 확대`} className={styles.galleryMain} ref={opener} type="button" onClick={() => {
+          dialog.current?.showModal();
+          close.current?.focus();
+        }}>
+          {displayedImage}
+          <span aria-hidden="true" className={`${styles.expand} glass-control`}>⤢</span>
+        </button>}
+        {images.length > 1 && (
+          <ul aria-label="주요 화면 선택" className={styles.thumbs}>
+            {images.map((item, index) => (
+              <li key={item.src}>
+                <button aria-label={item.title || `화면 ${index + 1}`} aria-pressed={active === index} onClick={() => choose(index)} type="button">
+                  <ProjectImage alt="" className={styles.thumbImage} src={item.src} sizes="130px" />
                 </button>
-
-                {isActive && (
-                  <button
-                    aria-label={`${image.title} 크게 보기`}
-                    className="project-gallery-expand"
-                    onClick={() => openExpandedImage(index)}
-                    title="Open full size"
-                    type="button"
-                  >
-                    <span aria-hidden="true">⛶</span>
-                  </button>
-                )}
-              </div>
-            )
-          })}
-        </div>
-
-        <div className="project-gallery-caption" aria-live="polite">
-          <strong>{activeImage.title}</strong>
-          <div
-            aria-label={`${activeIndex + 1} / ${images.length}`}
-            className="project-gallery-dots"
-          >
-            {images.map((image, index) => (
-              <button
-                aria-label={`${image.title} 화면 선택`}
-                aria-pressed={index === activeIndex}
-                key={image.src}
-                onClick={() => setActiveIndex(index)}
-                type="button"
-              />
+              </li>
             ))}
-          </div>
+          </ul>
+        )}
+        {(image.title || image.alt) && <figcaption aria-live="polite">{[image.title, image.alt !== image.title ? image.alt : ""].filter(Boolean).join(" · ")}</figcaption>}
+      </figure>
+      {!preview && <dialog aria-label="프로젝트 화면 확대" className={`${styles.imageDialog} glass-edge glass-medium radius-card`} ref={dialog} onClose={() => opener.current?.focus()}>
+        <div className={styles.dialogBar}>
+          <a href={image.src} rel="noreferrer" target="_blank">원본 이미지 열기 ↗</a>
+          <button className={styles.button} ref={close} type="button" onClick={() => dialog.current?.close()}>닫기</button>
         </div>
-      </div>
-
-      {expandedImage && typeof document !== 'undefined'
-        ? createPortal(
-            <div
-              className="project-gallery-modal-backdrop"
-              onMouseDown={(event) => {
-                if (event.target === event.currentTarget) {
-                  setExpandedIndex(null)
-                }
-              }}
-            >
-              <section
-                aria-label="확대된 프로젝트 화면"
-                aria-modal="true"
-                className="project-gallery-modal"
-                role="dialog"
-              >
-                <div className="project-gallery-modal-image">
-                  <Image
-                    alt={expandedImage.alt}
-                    fill
-                    priority
-                    sizes="94vw"
-                    src={expandedImage.src}
-                  />
-                </div>
-                <button
-                  aria-label="확대 이미지 닫기"
-                  className="project-gallery-modal-close"
-                  onClick={() => setExpandedIndex(null)}
-                  ref={closeButtonRef}
-                  type="button"
-                >
-                  <span aria-hidden="true">×</span>
-                </button>
-              </section>
-            </div>,
-            document.body,
-          )
-        : null}
+        <ProjectImage alt={image.alt} className={styles.dialogImage} src={image.src} sizes="94vw" />
+      </dialog>}
     </>
-  )
+  );
 }

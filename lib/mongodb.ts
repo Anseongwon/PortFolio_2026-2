@@ -48,8 +48,6 @@ export async function connectToDatabase() {
   } catch (error) {
     cache.retryAfter = Date.now() + 30_000;
 
-    // Keep a still-pending DNS/driver attempt shared instead of starting another
-    // connection on every page navigation. Reset it only when it actually settles.
     void cache.promise
       ?.then((connection) => {
         cache.connection = connection;
@@ -131,11 +129,6 @@ function getMongoUri() {
   return buildDirectUri(srvUri, seedHosts);
 }
 
-/**
- * mongodb+srv relies on Node's SRV DNS lookup. Some school/company networks
- * allow normal OS DNS queries but block Node's SRV lookup. Atlas seed hosts
- * can be supplied separately without duplicating credentials.
- */
 function buildDirectUri(srvUri: string, seedHosts: string) {
   if (!srvUri.startsWith("mongodb+srv://")) return srvUri;
 

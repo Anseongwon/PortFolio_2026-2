@@ -1,0 +1,29 @@
+.background {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #f3f3f3 url("/backgrounds/metaballs-light.webp") center / cover no-repeat;
+}
+
+:global([data-theme="dark"]) .background {
+  background-color: #121212;
+  background-image: url("/backgrounds/metaballs-dark.webp");
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.background[data-ready="true"] .canvas { opacity: 1; }
+
+@media (max-width: 767px) {
+  .background { background-image: url("/backgrounds/metaballs-mobile-light.webp"); }
+  :global([data-theme="dark"]) .background {
+    background-image: url("/backgrounds/metaballs-mobile-dark.webp");
+  }
+}
