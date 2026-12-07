@@ -1,7 +1,5 @@
 export const homeIntroStorageKey = "portfolio:home-intro:v1";
 
-export const homeIntroRipple = { radius: 0, strength: 0 };
-
 export const homeIntroBootstrap = `
   try {
     if (location.pathname === '/' && !document.hidden &&

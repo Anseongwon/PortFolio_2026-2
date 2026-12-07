@@ -1,9 +1,12 @@
 import { endAdminSession, getAdminSession, isSameOriginMutation } from "@/lib/admin-auth";
+import { countUnreadGuestbookMessages } from "@/lib/guestbook";
 
 export const runtime = "nodejs";
 
 export async function GET() {
-  return Response.json({ session: await getAdminSession() }, {
+  const session = await getAdminSession();
+  const unreadGuestbookCount = session ? await countUnreadGuestbookMessages().catch(() => null) : null;
+  return Response.json({ session, unreadGuestbookCount }, {
     headers: { "Cache-Control": "private, no-store" },
   });
 }

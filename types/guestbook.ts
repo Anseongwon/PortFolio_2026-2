@@ -21,6 +21,7 @@ export type GuestbookMessage = {
   roomColor: string;
   profileKey: string;
   profileImage: string;
+  unread?: boolean;
 };
 
 export type GuestbookSort = "latest" | "oldest" | "favorite";

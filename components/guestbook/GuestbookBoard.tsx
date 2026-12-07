@@ -157,12 +157,15 @@ export default function GuestbookBoard({
   const [loading, setLoading] = useState(!initialLoadSucceeded);
   const [error, setError] = useState("");
   const [isComposerOpen, setIsComposerOpen] = useState(false);
-  const { session, invalidate } = useAdminStatus();
+  const { session, unreadGuestbookCount, refresh, invalidate } = useAdminStatus();
   const isAdmin = session === undefined ? initialAdmin : Boolean(session);
   const [adminError, setAdminError] = useState("");
   const [needsLogin, setNeedsLogin] = useState(false);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const skipInitialLoadRef = useRef(initialLoadSucceeded);
+  const listRequest = useRef<AbortController | null>(null);
+  const reviewingIds = useRef(new Set<string>());
+  const reviewedIds = useRef(new Set<string>());
   const isFiltered = sort === "favorite" || activeTag !== "all" || Boolean(search);
 
   const selectedMessage = useMemo(
@@ -171,17 +174,24 @@ export default function GuestbookBoard({
   );
 
   const loadMessages = useCallback(async () => {
+    listRequest.current?.abort();
+    const controller = new AbortController();
+    listRequest.current = controller;
     setLoading(true);
     setError("");
 
     const params = new URLSearchParams({ sort });
     if (activeTag !== "all") params.set("tag", activeTag);
     if (search) params.set("q", search);
+    if (isAdmin) params.set("review", "1");
 
     try {
-      const response = await fetch(`/api/guestbook?${params}`, { cache: "no-store" });
+      const response = await fetch(`/api/guestbook?${params}`, { cache: "no-store", signal: controller.signal });
       const data = await readResponse<{ messages: GuestbookMessage[]; total: number }>(response);
-      setMessages(data.messages);
+      if (controller.signal.aborted) return;
+      setMessages(data.messages.map((message) => (
+        message.unread && reviewedIds.current.has(message._id) ? { ...message, unread: false } : message
+      )));
       setTotal(data.total);
       setSelectedId((current) =>
         data.messages.some((message) => message._id === current)
@@ -189,11 +199,11 @@ export default function GuestbookBoard({
           : (data.messages[0]?._id ?? ""),
       );
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "방명록을 불러오지 못했습니다.");
+      if (!controller.signal.aborted) setError(caught instanceof Error ? caught.message : "방명록을 불러오지 못했습니다.");
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
-  }, [activeTag, search, sort]);
+  }, [activeTag, isAdmin, search, sort]);
 
   useEffect(() => {
     if (skipInitialLoadRef.current) {
@@ -202,7 +212,10 @@ export default function GuestbookBoard({
     }
 
     const timeoutId = window.setTimeout(() => void loadMessages(), 0);
-    return () => window.clearTimeout(timeoutId);
+    return () => {
+      window.clearTimeout(timeoutId);
+      listRequest.current?.abort();
+    };
   }, [loadMessages]);
 
   useEffect(() => {
@@ -236,6 +249,44 @@ export default function GuestbookBoard({
     });
   }
 
+  async function openMessage({ _id, unread }: GuestbookMessage) {
+    setSelectedId(_id);
+    if (!isAdmin || !unread || reviewingIds.current.has(_id)) return;
+
+    reviewingIds.current.add(_id);
+    setAdminError("");
+    try {
+      const response = await fetch(`/api/guestbook/${_id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ markRead: true }),
+      });
+      if (!response.ok) await readResponse(response);
+      reviewedIds.current.add(_id);
+      setMessages((current) => current.map((message) => (
+        message._id === _id ? { ...message, unread: false } : message
+      )));
+      refresh();
+    } catch (caught) {
+      handleAdminError(caught, "메시지를 확인 처리하지 못했습니다. 다시 선택해주세요.");
+    } finally {
+      reviewingIds.current.delete(_id);
+    }
+  }
+
+  function showNewMessages() {
+    setSearchInput("");
+    if (sort === "latest" && activeTag === "all" && !search) {
+      void loadMessages();
+      refresh();
+      return;
+    }
+    setSort("latest");
+    setActiveTag("all");
+    setSearch("");
+    refresh();
+  }
+
   async function updateAdminState(update: Record<string, boolean>) {
     if (!selectedMessage) return;
 
@@ -263,6 +314,7 @@ export default function GuestbookBoard({
       });
       await readResponse<{ deleted: boolean }>(response);
       setReplyDraft(selectedMessage._id, "");
+      refresh();
       await loadMessages();
     } catch (caught) {
       handleAdminError(caught, "메시지를 삭제하지 못했습니다.");
@@ -290,10 +342,19 @@ export default function GuestbookBoard({
       <div className="guestbook-shell glass-edge glass-medium radius-panel">
         <aside className="guestbook-inbox">
           <div className="guestbook-inbox-toolbar">
-            <strong>
-              {isFiltered ? "필터 결과" : "모든 메시지"}{" "}
-              <span>{loading || error ? "—" : isFiltered ? messages.length : total}</span>
-            </strong>
+            <div className={styles.inboxCounts}>
+              <strong>
+                {isFiltered ? "필터 결과" : "모든 메시지"}{" "}
+                <span>{loading || error ? "—" : isFiltered ? messages.length : total}</span>
+              </strong>
+              {isAdmin && typeof unreadGuestbookCount === "number" && (
+                <div aria-live="polite">
+                  <button className={styles.unreadButton} onClick={showNewMessages} type="button">
+                    새 메시지 {unreadGuestbookCount}개
+                  </button>
+                </div>
+              )}
+            </div>
             <label>
               <span className="sr-only">메시지 정렬</span>
               <select value={sort} onChange={(event) => setSort(event.target.value as GuestbookSort)}>
@@ -334,6 +395,7 @@ export default function GuestbookBoard({
             {GUESTBOOK_TAGS.map((tag) => (
               <button
                 aria-pressed={activeTag === tag}
+                data-guestbook-tag={tag}
                 key={tag}
                 onClick={() => setActiveTag(tag)}
                 type="button"
@@ -363,7 +425,7 @@ export default function GuestbookBoard({
                   aria-pressed={selectedMessage?._id === message._id}
                   className="guestbook-list-item"
                   key={message._id}
-                  onClick={() => setSelectedId(message._id)}
+                  onClick={() => void openMessage(message)}
                   type="button"
                 >
                   <GuestbookAvatar message={message} />
@@ -374,14 +436,17 @@ export default function GuestbookBoard({
                     </span>
                     <span className="guestbook-list-preview">{message.content}</span>
                     <span className="guestbook-list-meta">
-                      {message.tags.map((tag) => <span className="glass-control radius-pill" key={tag}>#{tag}</span>)}
+                      {message.tags.map((tag) => <span className="glass-control radius-pill" data-guestbook-tag={tag} key={tag}>#{tag}</span>)}
                       {message.replies.length > 0 && <small>답장 {message.replies.length}</small>}
+                      {isAdmin && message.unread && <small className={styles.unreadLabel}>새 메시지</small>}
                     </span>
                   </span>
                   <span className="guestbook-list-status" aria-label="메시지 상태">
                     {message.isPinned && <span className="guestbook-status-pin" title="상단 고정"><PinIcon active /></span>}
                     {message.isFavorite && <span title="즐겨찾기">♥</span>}
-                    {message.replies.length === 0 && <i title="미답변" />}
+                    {isAdmin && message.unread && (
+                      <i aria-hidden="true" className="guestbook-unread-dot" title="읽지 않은 메시지" />
+                    )}
                   </span>
                 </button>
               ))
@@ -436,7 +501,7 @@ export default function GuestbookBoard({
                   <p>{selectedMessage.content}</p>
                   {selectedMessage.tags.length > 0 && (
                     <div className="guestbook-message-tags">
-                      {selectedMessage.tags.map((tag) => <span className="glass-control radius-pill" key={tag}>#{tag}</span>)}
+                      {selectedMessage.tags.map((tag) => <span className="glass-control radius-pill" data-guestbook-tag={tag} key={tag}>#{tag}</span>)}
                     </div>
                   )}
                 </div>
@@ -586,6 +651,7 @@ function ComposerModal({
               {GUESTBOOK_TAGS.map((tag) => (
                 <button
                   aria-pressed={tags.includes(tag)}
+                  data-guestbook-tag={tag}
                   key={tag}
                   onClick={() => toggleTag(tag)}
                   type="button"

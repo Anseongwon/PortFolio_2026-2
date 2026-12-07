@@ -1,4 +1,5 @@
 import { GUESTBOOK_LIMITS, GUESTBOOK_TAGS } from "@/data/guestbook";
+import { getAdminSession } from "@/lib/admin-auth";
 import {
   createGuestbookMessage,
   getGuestbookMessages,
@@ -36,9 +37,11 @@ export async function GET(request: Request) {
         ? (tagParam as GuestbookTag)
         : undefined;
     const query = cleanText(searchParams.get("q")).slice(0, 60);
+    const includeUnread = searchParams.get("review") === "1" && Boolean(await getAdminSession());
 
     return Response.json(
-      await getGuestbookMessages({ sort, tag, query }),
+      await getGuestbookMessages({ sort, tag, query, includeUnread }),
+      { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (error) {
     return (

@@ -28,12 +28,18 @@ const guestbookMessageSchema = new Schema(
     replies: { type: [guestbookReplySchema], default: [] },
     isPinned: { type: Boolean, default: false },
     isFavorite: { type: Boolean, default: false },
+    needsAdminReview: Boolean,
     roomThemeKey: { type: String, default: "" },
     roomColor: { type: String, default: "" },
     profileKey: { type: String, default: "" },
     profileImage: { type: String, default: "" },
   },
   { collection: "guestbook_messages", timestamps: true },
+);
+
+guestbookMessageSchema.index(
+  { needsAdminReview: 1 },
+  { partialFilterExpression: { needsAdminReview: true } },
 );
 
 const GuestbookMessage =

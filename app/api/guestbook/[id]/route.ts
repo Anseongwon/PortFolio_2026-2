@@ -4,6 +4,7 @@ import { requireAdminMutation } from "@/lib/admin-auth";
 import {
   deleteGuestbookMessage,
   getGuestbookMessage,
+  markGuestbookMessageRead,
   updateGuestbookMessageState,
 } from "@/lib/guestbook";
 import { isDatabaseUnavailableError } from "@/lib/mongodb";
@@ -52,6 +53,10 @@ export async function PATCH(request: Request, context: GuestbookRouteContext) {
 
   try {
     const body = (await request.json()) as Record<string, unknown>;
+    if (body.markRead === true) {
+      await markGuestbookMessageRead(id);
+      return new Response(null, { status: 204 });
+    }
     const update: { isPinned?: boolean; isFavorite?: boolean } = {};
     if (typeof body.isPinned === "boolean") update.isPinned = body.isPinned;
     if (typeof body.isFavorite === "boolean") update.isFavorite = body.isFavorite;

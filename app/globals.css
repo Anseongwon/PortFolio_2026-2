@@ -568,6 +568,33 @@ button.contact-dock-item {
   display: none;
 }
 
+.guestbook-unread-badge {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0.15em 0.38em;
+  border-radius: var(--radius-pill);
+  color: white;
+  background: #1d4ed8;
+  font-size: 0.72rem;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.nav-link .guestbook-unread-badge {
+  margin-inline-start: 0.4em;
+  vertical-align: middle;
+}
+
+.mobile-unread-badge {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  pointer-events: none;
+}
+
 .theme-toggle {
   width: 46px;
   height: 46px;
@@ -733,6 +760,7 @@ button.contact-dock-item {
   }
 
   .mobile-menu-toggle {
+    position: relative;
     width: 42px;
     height: 42px;
     flex: none;
@@ -3716,19 +3744,22 @@ body:has(.project-case-page) {
 
 .guestbook-list-status {
   min-width: 13px;
+  min-height: 15px;
   display: flex;
   align-items: center;
-  gap: 3px;
+  justify-content: flex-end;
+  gap: 5px;
   color: #e5526f;
   font-size: 0.68rem;
 }
 
-.guestbook-list-status i {
-  width: 7px;
-  height: 7px;
+.guestbook-unread-dot {
+  width: 9px;
+  height: 9px;
+  flex: none;
   border-radius: var(--radius-circle);
   corner-shape: round;
-  background: #3475ef;
+  background: var(--accent);
 }
 
 .guestbook-thread {
@@ -4719,6 +4750,66 @@ body:has(.guestbook-page) {
 
 [data-theme="dark"] .guestbook-tag-filters button {
   border-color: #484848;
+}
+
+[data-guestbook-tag="궁금해요"] {
+  --guestbook-tag-text: #1e40af;
+  --guestbook-tag-background: #e9f1ff;
+}
+
+[data-guestbook-tag="힘내요"] {
+  --guestbook-tag-text: #166534;
+  --guestbook-tag-background: #e7f7ec;
+}
+
+[data-guestbook-tag="좋아요"] {
+  --guestbook-tag-text: #9d174d;
+  --guestbook-tag-background: #fce9f1;
+}
+
+[data-guestbook-tag="조언해요"] {
+  --guestbook-tag-text: #6b21a8;
+  --guestbook-tag-background: #f4eaff;
+}
+
+[data-theme="dark"] [data-guestbook-tag="궁금해요"] {
+  --guestbook-tag-text: #bfdbfe;
+  --guestbook-tag-background: #22334e;
+}
+
+[data-theme="dark"] [data-guestbook-tag="힘내요"] {
+  --guestbook-tag-text: #bbf7d0;
+  --guestbook-tag-background: #203a2c;
+}
+
+[data-theme="dark"] [data-guestbook-tag="좋아요"] {
+  --guestbook-tag-text: #fbcfe8;
+  --guestbook-tag-background: #462839;
+}
+
+[data-theme="dark"] [data-guestbook-tag="조언해요"] {
+  --guestbook-tag-text: #e9d5ff;
+  --guestbook-tag-background: #39294c;
+}
+
+.guestbook-board :is(button, span)[data-guestbook-tag] {
+  border-color: color-mix(in srgb, var(--guestbook-tag-text) 30%, var(--guestbook-tag-background));
+  color: var(--guestbook-tag-text);
+  background-color: var(--guestbook-tag-background);
+}
+
+.guestbook-board span[data-guestbook-tag] {
+  padding-inline: 5px;
+}
+
+.guestbook-board button[data-guestbook-tag]:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  border-color: var(--guestbook-tag-text);
+  color: var(--guestbook-tag-text);
+  background-color: var(--guestbook-tag-background);
+}
+
+.guestbook-board button[data-guestbook-tag][aria-pressed="true"] {
+  background-color: color-mix(in srgb, var(--guestbook-tag-text) 20%, var(--guestbook-tag-background));
 }
 
 .projects-page-toolbar {

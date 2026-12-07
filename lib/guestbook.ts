@@ -14,6 +14,7 @@ type GuestbookListOptions = {
   sort?: GuestbookSort;
   tag?: GuestbookTag;
   query?: string;
+  includeUnread?: boolean;
 };
 
 type CreateGuestbookMessageInput = {
@@ -27,9 +28,10 @@ type GuestbookStateUpdate = {
   isFavorite?: boolean;
 };
 
-function serialize(message: unknown) {
+function serialize(message: unknown, includeUnread = false) {
   return serializeGuestbookMessage(
     message as Record<string, unknown>,
+    includeUnread,
   ) as GuestbookMessage;
 }
 
@@ -37,6 +39,7 @@ export async function getGuestbookMessages({
   sort = "latest",
   tag,
   query = "",
+  includeUnread = false,
 }: GuestbookListOptions = {}) {
   await requireDatabaseConnection();
 
@@ -62,7 +65,7 @@ export async function getGuestbookMessages({
   ]);
 
   return {
-    messages: messages.map(serialize),
+    messages: messages.map((message) => serialize(message, includeUnread)),
     total,
   };
 }
@@ -76,8 +79,22 @@ export async function getGuestbookMessage(id: string) {
 export async function createGuestbookMessage(input: CreateGuestbookMessageInput) {
   await requireDatabaseConnection();
   const appearance = await assignGuestbookAppearance();
-  const message = await GuestbookMessageModel.create({ ...input, ...appearance });
+  const message = await GuestbookMessageModel.create({ ...input, ...appearance, needsAdminReview: true });
   return serialize(message.toObject());
+}
+
+export async function countUnreadGuestbookMessages() {
+  await requireDatabaseConnection();
+  return GuestbookMessageModel.countDocuments({ needsAdminReview: true }).maxTimeMS(3000);
+}
+
+export async function markGuestbookMessageRead(id: string) {
+  await requireDatabaseConnection();
+  await GuestbookMessageModel.updateOne(
+    { _id: id, needsAdminReview: true },
+    { $unset: { needsAdminReview: 1 } },
+    { timestamps: false },
+  ).maxTimeMS(3000);
 }
 
 export async function updateGuestbookMessageState(

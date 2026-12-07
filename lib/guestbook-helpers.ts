@@ -19,7 +19,10 @@ export function parseTags(value: unknown): GuestbookTag[] {
     .slice(0, GUESTBOOK_LIMITS.tags);
 }
 
-export function serializeGuestbookMessage(message: Record<string, unknown>) {
+export function serializeGuestbookMessage(
+  { needsAdminReview, ...message }: Record<string, unknown>,
+  includeUnread = false,
+) {
   const replies = Array.isArray(message.replies) ? message.replies : [];
   const identity = String(message._id ?? "guestbook");
   const fallbackIndex = [...identity].reduce((sum, character) => sum + character.charCodeAt(0), 0);
@@ -34,6 +37,7 @@ export function serializeGuestbookMessage(message: Record<string, unknown>) {
 
   return {
     ...message,
+    ...(includeUnread && needsAdminReview === true ? { unread: true } : {}),
     _id: String(message._id),
     createdAt: new Date(message.createdAt as string | Date).toISOString(),
     updatedAt: new Date(message.updatedAt as string | Date).toISOString(),

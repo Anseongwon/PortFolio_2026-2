@@ -8,3 +8,34 @@
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
+
+.inboxCounts {
+  display: grid;
+  gap: 4px;
+}
+
+.unreadButton {
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 2px 8px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.unreadButton:hover {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.unreadButton:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+:global(.guestbook-list-meta) .unreadLabel {
+  margin-left: 0;
+  color: var(--accent);
+  font-weight: 700;
+}

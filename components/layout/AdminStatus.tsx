@@ -4,8 +4,11 @@ import { usePathname } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 type Session = { expiresAt: number } | null;
+type Status = { session: Session; unreadGuestbookCount: number | null };
+const signedOut: Status = { session: null, unreadGuestbookCount: null };
 const Context = createContext({
   session: undefined as Session | undefined,
+  unreadGuestbookCount: null as number | null,
   refresh: () => {},
   invalidate: () => {},
 });
@@ -16,7 +19,8 @@ export function useAdminStatus() {
 
 export default function AdminStatus({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const [session, setSession] = useState<Session>();
+  const [status, setStatus] = useState<Status>();
+  const expiresAt = status?.session?.expiresAt;
   const request = useRef<AbortController | null>(null);
 
   const refresh = useCallback(() => {
@@ -27,17 +31,17 @@ export default function AdminStatus({ children }: { children: ReactNode }) {
       try {
         const response = await fetch("/api/admin/session", { cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error();
-        const data = await response.json() as { session: Session };
-        if (!controller.signal.aborted) setSession(data.session);
+        const data = await response.json() as Status;
+        if (!controller.signal.aborted) setStatus(data);
       } catch {
-        if (!controller.signal.aborted) setSession(null);
+        if (!controller.signal.aborted) setStatus(signedOut);
       }
     })();
   }, []);
 
   const invalidate = useCallback(() => {
     request.current?.abort();
-    setSession(null);
+    setStatus(signedOut);
   }, []);
 
   useEffect(() => {
@@ -52,14 +56,23 @@ export default function AdminStatus({ children }: { children: ReactNode }) {
   }, [pathname, refresh]);
 
   useEffect(() => {
-    if (!session) return;
-    const expiry = window.setTimeout(refresh, Math.max(0, session.expiresAt - Date.now()) + 50);
+    if (!expiresAt) return;
+    const expiry = window.setTimeout(refresh, Math.max(0, expiresAt - Date.now()) + 50);
     const poll = window.setInterval(refresh, 30_000);
     return () => {
       window.clearTimeout(expiry);
       window.clearInterval(poll);
     };
-  }, [refresh, session]);
+  }, [refresh, expiresAt]);
 
-  return <Context.Provider value={{ session, refresh, invalidate }}>{children}</Context.Provider>;
+  return (
+    <Context.Provider value={{
+      session: status?.session,
+      unreadGuestbookCount: status?.session ? status.unreadGuestbookCount : null,
+      refresh,
+      invalidate,
+    }}>
+      {children}
+    </Context.Provider>
+  );
 }

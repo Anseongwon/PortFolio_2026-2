@@ -23,14 +23,13 @@ export const vertexSource = `#version 300 es
 in vec2 aPosition;
 void main() { gl_Position = vec4(aPosition, 0.0, 1.0); }`;
 
-export function fragmentSource(count: number, steps: number, ripples: number) {
+export function fragmentSource(count: number, steps: number) {
   return `#version 300 es
 precision highp float;
 out vec4 color;
 
 const int COUNT = ${count};
 const int STEPS = ${steps};
-const int RIPPLES = ${ripples};
 uniform vec4 uBubble[COUNT];
 uniform vec2 uResolution;
 uniform vec2 uExtent;
@@ -38,7 +37,6 @@ uniform vec2 uDepth;
 uniform float uConnection;
 uniform float uShading;
 uniform float uDark;
-uniform vec3 uIntroRipple;
 
 float blendWeight(float a, float b) {
   return clamp(0.5 + 0.5 * (b - a) / uConnection, 0.0, 1.0);
@@ -112,23 +110,6 @@ void main() {
       + uShading * (mix(0.235, 0.122, uDark) * diffuse
       + mix(0.051, 0.028, uDark) * up + 0.018 * broadLight);
     ground = mix(ground, matte, coverage);
-  }
-  if (uIntroRipple.y > 0.0) {
-    float distanceFromImpact = length(xy);
-    float gap = clamp(uIntroRipple.z * 0.05, 24.0, 52.0) / uIntroRipple.z;
-    float crestWidth = 6.0 / uIntroRipple.z;
-    float direction = dot(xy / max(distanceFromImpact, 0.0001), vec2(-0.60, 0.80));
-    float reflection = 0.0;
-    for (int i = 0; i < RIPPLES; i++) {
-      float crest = uIntroRipple.x - float(i) * gap;
-      if (crest > 0.0) {
-        float slope = (distanceFromImpact - crest) / crestWidth;
-        float ridge = exp(-slope * slope * 1.7);
-        float trough = exp(-(slope + 1.05) * (slope + 1.05));
-        reflection += (ridge * (0.034 + 0.025 * direction) - trough * 0.045) / (1.0 + float(i) * 0.6);
-      }
-    }
-    ground += reflection * uIntroRipple.y;
   }
   color = vec4(vec3(ground), 1.0);
 }`;

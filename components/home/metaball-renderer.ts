@@ -1,5 +1,4 @@
 import { fragmentSource, metaballScene, vertexSource } from "./metaball-scene";
-import { homeIntroRipple } from "./home-intro-state";
 
 function compile(gl: WebGL2RenderingContext, type: number, source: string) {
   const shader = gl.createShader(type);
@@ -15,7 +14,7 @@ export function createMetaballRenderer(gl: WebGL2RenderingContext, mobile: boole
   const quality = mobile ? metaballScene.mobile : metaballScene.desktop;
   const bubbles = mobile ? metaballScene.bubbles.filter((bubble) => bubble.mobile) : metaballScene.bubbles;
   const vertex = compile(gl, gl.VERTEX_SHADER, vertexSource);
-  const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentSource(bubbles.length, quality.steps, mobile ? 2 : 3));
+  const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentSource(bubbles.length, quality.steps));
   const program = gl.createProgram();
   if (program && vertex && fragment) {
     gl.attachShader(program, vertex);
@@ -55,7 +54,6 @@ export function createMetaballRenderer(gl: WebGL2RenderingContext, mobile: boole
     connection: gl.getUniformLocation(program, "uConnection"),
     shading: gl.getUniformLocation(program, "uShading"),
     dark: gl.getUniformLocation(program, "uDark"),
-    ripple: gl.getUniformLocation(program, "uIntroRipple"),
   };
   const positions = new Float32Array(bubbles.length * 4);
   const connection = Math.max(0.001, metaballScene.connection);
@@ -95,7 +93,6 @@ export function createMetaballRenderer(gl: WebGL2RenderingContext, mobile: boole
     gl.uniform1f(uniforms.connection, connection);
     gl.uniform1f(uniforms.shading, metaballScene.shading);
     gl.uniform1f(uniforms.dark, dark ? 1 : 0);
-    gl.uniform3f(uniforms.ripple, homeIntroRipple.radius / unit, homeIntroRipple.strength, unit);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 

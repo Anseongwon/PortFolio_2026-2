@@ -195,8 +195,8 @@ const projectItems: Project[] = [
         alt: "닉네임과 이메일, 비밀번호를 입력하는 reown 회원가입 페이지",
       },
     ],
-    githubUrl: "https://github.com/anty9915-sudo/reown",
-    demoPending: true,
+    githubUrl: "https://github.com/Anseongwon/2026-2reown_team",
+    demoUrl: "https://2026-2reown-team.vercel.app/",
   },
 ];
 

@@ -1,8 +1,9 @@
 .intro {
-  --intro-radius: 0px;
-  --intro-feather: 16px;
-  --intro-strength: 0;
-  --wave-gap: clamp(24px, 5vmin, 52px);
+  --intro-wash-opacity: 0;
+  --intro-ground: #f3f3f3;
+  --intro-gel-light: #fafafa;
+  --intro-gel-mid: #eeeef0;
+  --intro-gel-shade: #c6c7cc;
   position: fixed;
   z-index: 300;
   inset: 0;
@@ -14,38 +15,32 @@
 
 :global(html[data-home-intro]) .intro { display: block; }
 
+:global(html[data-theme="dark"]) .intro {
+  --intro-ground: #121212;
+  --intro-gel-light: #565656;
+  --intro-gel-mid: #393939;
+  --intro-gel-shade: #232323;
+}
+
 :global(html[data-home-intro="pending"]) .intro ~ :global(.site-header),
 :global(html[data-home-intro="pending"]) .intro ~ :global(.site-content),
 :global(html[data-home-intro="pending"]) .intro ~ :global(.site-footer) {
   visibility: hidden;
 }
 
-.cover, .ripples {
+.scene {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 
-.cover {
-  background: radial-gradient(ellipse at 47% 36%, #fdfdfd 0%, #f6f6f7 58%, #ededf0 100%);
-}
-
-:global(html[data-home-intro="playing"]) .cover {
-  mask-image: radial-gradient(circle, transparent max(0px, var(--intro-radius) - var(--intro-feather)), #000 var(--intro-radius));
-}
-
-.ripples {
-  --crest: var(--intro-radius);
-  --middle: max(0px, var(--crest) - var(--wave-gap));
-  --wake: max(0px, var(--middle) - var(--wave-gap));
-  --tail-ring: radial-gradient(circle, transparent max(0px, var(--wake) - 7px), #64667026 max(0px, var(--wake) - 3px), #ffffffb0 var(--wake), transparent calc(var(--wake) + 6px));
-  background:
-    radial-gradient(circle, transparent max(0px, var(--crest) - 14px), #66697538 max(0px, var(--crest) - 6px), #ffffffec max(0px, var(--crest) - 1px), #fff9f258 calc(var(--crest) + 2px), #90929b25 calc(var(--crest) + 6px), transparent calc(var(--crest) + 11px)),
-    radial-gradient(circle, transparent max(0px, var(--middle) - 10px), #56596735 max(0px, var(--middle) - 4px), #ffffffe0 var(--middle), #a0a2ac2a calc(var(--middle) + 4px), transparent calc(var(--middle) + 9px)),
-    var(--tail-ring);
-  opacity: var(--intro-strength);
-  mask-image: linear-gradient(141deg, #000, #000b 53%, #000 100%);
-}
+.cover { fill: var(--intro-ground); }
+.wash { opacity: var(--intro-wash-opacity); }
+.gelLight { stop-color: var(--intro-gel-light); }
+.gelMid { stop-color: var(--intro-gel-mid); }
+.gelShade { stop-color: var(--intro-gel-shade); }
 
 .drop {
   position: absolute;
@@ -63,7 +58,7 @@
 
 :global(html[data-home-intro="playing"]) .drop {
   animation: pearl-fall var(--intro-fall-duration) both,
-    pearl-settle 335ms var(--intro-fall-duration) forwards;
+    pearl-merge 115ms var(--intro-fall-duration) ease-out forwards;
 }
 
 @keyframes pearl-fall {
@@ -72,12 +67,9 @@
   100% { opacity: 1; transform: translate(-50%, -66%) scale(.9, 1.1); }
 }
 
-@keyframes pearl-settle {
+@keyframes pearl-merge {
   0% { opacity: 1; transform: translate(-50%, -66%) scale(.9, 1.1); }
-  17% { opacity: 1; transform: translate(-50%, -58%) scale(1.29, .57); }
-  41% { opacity: .97; transform: translate(-50%, -70%) scale(.91, 1.02); }
-  66% { opacity: .62; transform: translate(-50%, -61%) scale(1.04, .79); }
-  100% { opacity: 0; transform: translate(-50%, -57%) scale(.59, .30); }
+  100% { opacity: 0; transform: translate(-50%, -61%) scale(1.12, .79); }
 }
 
 .skip {
@@ -96,10 +88,6 @@
 
 .skip:focus-visible { outline: 2px solid #174cda; outline-offset: 3px; }
 :global(html[data-home-intro="pending"]) .skip { visibility: hidden; }
-
-@media (max-width: 767px) {
-  .ripples { --tail-ring: none; }
-}
 
 @media (prefers-reduced-motion: reduce) {
   :global(html[data-home-intro]) .intro { display: none; }
